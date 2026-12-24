@@ -26,6 +26,8 @@ export type GameProps = {
 };
 
 export const clamp = (value: number, min = 0, max = 100) => Math.max(min, Math.min(max, value));
+/** Nombre affiché avec une virgule décimale. */
+export const fr = (value: number, digits = 1) => value.toFixed(digits).replace(".", ",");
 export const norm360 = (angle: number) => ((angle % 360) + 360) % 360;
 export const angleDelta = (a: number, b: number) => {
   let delta = a - b;

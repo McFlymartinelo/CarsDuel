@@ -1,12 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { useActionState } from "react";
 import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/ui/Toast";
 import type { ActionState } from "@/lib/types";
 
 type Action = (prev: ActionState, formData: FormData) => Promise<ActionState>;
+
+const noSubscription = () => () => {};
 
 const VARIANTS = {
   none: "",
@@ -95,6 +97,8 @@ export function ActionForm({
   }, null);
   const formRef = useRef<HTMLFormElement>(null);
   const skipConfirm = useRef(false);
+  // Avant l'hydratation, React rejouerait l'envoi sans passer par la confirmation.
+  const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
 
@@ -123,15 +127,20 @@ export function ActionForm({
         }
         e.preventDefault();
         const data = new FormData(e.currentTarget);
-        setText(confirmText.replace(/\{(\w+)\}/g, (_, name: string) => String(data.get(name) ?? "")));
+        const fields = e.currentTarget.elements;
+        setText(confirmText.replace(/\{(\w+)\}/g, (_, name: string) => {
+          const field = fields.namedItem(name);
+          // Pour une liste, on montre le libellé choisi, pas sa valeur technique.
+          return field instanceof HTMLSelectElement ? (field.selectedOptions[0]?.text ?? "") : String(data.get(name) ?? "");
+        }));
         setOpen(true);
       }}
     >
       {children}
       <button
         type="submit"
-        disabled={pending}
-        className={`${submitClassName ?? "rounded px-3 py-1.5 text-sm font-medium"} disabled:opacity-50 ${VARIANTS[variant]}`}
+        disabled={pending || (Boolean(confirmText) && !hydrated)}
+        className={`${submitClassName ?? "rounded px-3 py-1.5 text-sm font-medium"} ${pending ? "opacity-50" : ""} ${VARIANTS[variant]}`}
       >
         {pending ? "…" : submitLabel}
       </button>

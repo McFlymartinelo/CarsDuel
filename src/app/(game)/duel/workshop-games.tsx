@@ -20,6 +20,7 @@ import {
   SmallButton,
   angleDelta,
   clamp,
+  fr,
   gearPath,
   norm360,
   useWinOnce,
@@ -106,7 +107,8 @@ function ScrubGame({
       const next = previous.map((value, i) => {
         if (value <= 0) return value;
         const spot = spots[i];
-        if (Math.hypot(x - spot.x, y - spot.y) > spot.r) return value;
+        // Le rayon est un pourcentage de la largeur : on ramène l'écart vertical à la même échelle.
+        if (Math.hypot(x - spot.x, (y - spot.y) * (square ? 1 : 2 / 3)) > spot.r) return value;
         touched = true;
         return Math.max(0, value - amount);
       });
@@ -571,7 +573,7 @@ function TorqueGame({ name, onWin, onMiss }: GameProps) {
           setMessage("Culasse serrée au couple.");
           win();
         } else {
-          setMessage(`Boulon ${boltOrder[next] + 1} serré. Passez au suivant.`);
+          setMessage(`Boulon ${next} serré. Passez au suivant.`);
         }
       }, 320);
       return;
@@ -784,7 +786,7 @@ function RevGame({ name, onWin }: GameProps) {
   return (
     <GameFrame
       name={name}
-      badge={`${(hold / 1000).toFixed(1)} s / 3 s`}
+      badge={`${fr(hold / 1000)} s / 3 s`}
       message={message}
       tone={tone}
       footer={<ActionButton onClick={rev}>Tapoter l&apos;accélérateur</ActionButton>}
@@ -1210,7 +1212,7 @@ function PreloadGame({ name, onWin, onMiss }: GameProps) {
   return (
     <GameFrame
       name={name}
-      badge={`${(hold / 1000).toFixed(1)} s / 2 s`}
+      badge={`${fr(hold / 1000)} s / 2 s`}
       message={message}
       tone={tone}
     >
@@ -1640,7 +1642,7 @@ function ThermostatGame({ name, onWin }: GameProps) {
   return (
     <GameFrame
       name={name}
-      badge={`${(hold / 1000).toFixed(1)} s / 3 s`}
+      badge={`${fr(hold / 1000)} s / 3 s`}
       message={message}
       tone={tone}
       footer={
@@ -1678,7 +1680,7 @@ function ThermostatGame({ name, onWin }: GameProps) {
               <circle cx="20" cy="20" r="16" fill="rgba(9,9,11,.75)" stroke="#27272a" strokeWidth="3" />
               <circle cx="20" cy="20" r="16" fill="none" stroke="#34d399" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${(hold / 3000) * 100.5} 100.5`} style={{ filter: "drop-shadow(0 0 3px rgba(52,211,153,.7))" }} />
             </svg>
-            <b className="relative text-[11px] tabular-nums text-emerald-300">{(hold / 1000).toFixed(1)}</b>
+            <b className="relative text-[11px] tabular-nums text-emerald-300">{fr(hold / 1000)}</b>
           </span>
           <span className={`absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-[.18em] ${inBand ? "border-red-500/40 bg-red-500/15 text-red-200" : "border-line bg-black/50 text-zinc-500"}`}>
             {inBand ? "Gomme en cuisson" : "Chambre froide"}

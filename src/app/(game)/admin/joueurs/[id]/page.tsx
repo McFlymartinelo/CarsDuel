@@ -6,7 +6,7 @@ import { LogList, ReportList } from "@/components/admin/AdminLists";
 import { PageHeader } from "@/components/PageHeader";
 import { getAdminPlayer, requireAdmin } from "@/lib/admin";
 import { formatDateTime } from "@/lib/format";
-import { SUSPENSION_LABELS } from "@/lib/moderation";
+import { COIN_REASONS, SUSPENSION_LABELS } from "@/lib/moderation";
 
 export const metadata = { title: "Joueur — Administration CarsDuel", robots: { index: false } };
 
@@ -78,7 +78,7 @@ export default async function AdminPlayerPage({ params }: { params: Promise<{ id
               variant="danger"
               className={FORM}
               submitClassName={SUBMIT}
-              confirmText={`Suspendre ${player.username} ? Motif : {reason}`}
+              confirmText={`Suspendre ${player.username} ? Durée : {duration}. Motif : {reason}`}
               toastKey="admin"
             >
               {hidden}
@@ -145,7 +145,7 @@ export default async function AdminPlayerPage({ params }: { params: Promise<{ id
             {coins.map((t) => (
               <li key={t.id} className="flex flex-wrap justify-between gap-x-4 px-3 py-2">
                 <span className={t.amount > 0 ? "text-emerald-300" : "text-red-300"}>{t.amount > 0 ? "+" : ""}{t.amount.toLocaleString("fr-FR")}</span>
-                <span className="text-zinc-400">{t.reason}</span>
+                <span className="text-zinc-400">{COIN_REASONS[t.reason] ?? t.reason}</span>
                 <span className="text-zinc-500">{formatDateTime(t.created_at)}</span>
               </li>
             ))}

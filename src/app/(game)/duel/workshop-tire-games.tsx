@@ -14,6 +14,7 @@ import {
   SmallButton,
   angleDelta,
   clamp,
+  fr,
   norm360,
   useClock,
   useWinOnce,
@@ -1169,7 +1170,7 @@ function WheelPermutationGame({ name, onWin, onMiss }: GameProps) {
                     onClick={() => {
                       setSelected((value) => (value === index ? null : index));
                       setTone("idle");
-                      setMessage(`Pneu ${index + 1} sélectionné · usure ${wear} %. Choisissez son emplacement.`);
+                      setMessage(selected === index ? "Sélectionnez une roue dans la réserve." : `Pneu ${index + 1} sélectionné · usure ${wear} %. Choisissez son emplacement.`);
                     }}
                     className={`rounded-xl border p-1.5 transition disabled:opacity-30 ${
                       selected === index ? "border-amber-300 bg-amber-500/10" : "border-line bg-black/35 hover:border-zinc-500"
@@ -1285,7 +1286,7 @@ function SidewallInspectionGame({ name, onWin, onMiss }: GameProps) {
             }}
             onPointerMove={(event) => {
               if (!drag.current) return;
-              setRotation(norm360(drag.current.base + angleDelta(angleAt(event), drag.current.pointer)));
+              setRotation(norm360(Math.round(drag.current.base + angleDelta(angleAt(event), drag.current.pointer))));
             }}
             onPointerUp={() => (drag.current = null)}
             onPointerCancel={() => (drag.current = null)}
@@ -1393,7 +1394,7 @@ function TireBalanceMeasureGame({ name, onWin, onMiss }: GameProps) {
   const check = () => {
     if (residual <= BALANCE_TARGET) {
       setTone("ok");
-      setMessage(`Balourd résiduel ${residual.toFixed(1)} g : la roue ne vibre plus.`);
+      setMessage(`Balourd résiduel ${fr(residual)} g : la roue ne vibre plus.`);
       win();
       return;
     }

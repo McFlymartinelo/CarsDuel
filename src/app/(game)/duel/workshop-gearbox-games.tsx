@@ -12,6 +12,7 @@ import {
   PartArt,
   SmallButton,
   clamp,
+  fr,
   useClock,
   useWinOnce,
   type GameProps,
@@ -445,7 +446,7 @@ function PinionAssemblyGame({ name, onWin, onMiss }: GameProps) {
     if (Math.hypot(((point.x - start.x) * point.w) / 100, ((point.y - start.y) * point.h) / 100) < 8) {
       setSelected((value) => (value === id ? null : id));
       setTone("idle");
-      setMessage("Pignon sélectionné : touchez son emplacement.");
+      setMessage(selected === id ? "Pignon désélectionné." : "Pignon sélectionné : touchez son emplacement.");
       return;
     }
     let best: { id: string; dist: number } | null = null;
@@ -531,7 +532,7 @@ function PinionAssemblyGame({ name, onWin, onMiss }: GameProps) {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
                     setSelected((value) => (value === pinion.id ? null : pinion.id));
-                    setMessage("Pignon sélectionné : activez son emplacement.");
+                    setMessage(selected === pinion.id ? "Pignon désélectionné." : "Pignon sélectionné : activez son emplacement.");
                   }
                 }}
                 className={`absolute -translate-x-1/2 -translate-y-1/2 touch-none rounded-full ${slot ? "" : "cursor-grab"} ${dragging ? "z-20 cursor-grabbing drop-shadow-[0_6px_10px_rgba(0,0,0,.6)]" : "z-10"} ${
@@ -602,7 +603,7 @@ function LinkageGame({ name, onWin, onMiss }: GameProps) {
       setProgress(done);
       setTone("ok");
       if (done >= targets.length) {
-        setMessage("Tringlerie réglée : les trois rapports passent.");
+        setMessage("Tringlerie réglée : tous les rapports passent.");
         win();
         return;
       }
@@ -1197,7 +1198,7 @@ function BearingAssemblyGame({ name, onWin, onMiss }: GameProps) {
                     onClick={() => {
                       setSelected((value) => (value === type ? null : type));
                       setTone("idle");
-                      setMessage(`Roulement ${type} sélectionné : touchez son poste.`);
+                      setMessage(selected === type ? "Choisissez un roulement dans la réserve." : `Roulement ${type} sélectionné : touchez son poste.`);
                     }}
                     className={`rounded-lg border p-1 transition disabled:opacity-30 ${
                       selected === type ? "border-amber-300 bg-amber-500/10" : "border-line bg-black/30 hover:border-zinc-500"
@@ -1290,6 +1291,7 @@ function SelectorAdjustmentGame({ name, onWin, onMiss }: GameProps) {
   }, [onMiss]);
 
   const engage = useCallback((col: number, row: number) => {
+    if (col === knob.col && row === knob.row) return;
     if (row !== 0 && knob.row !== 0) {
       blockedMessage();
       return;
@@ -1654,8 +1656,8 @@ function AxialPlayGame({ name, onWin, onMiss }: GameProps) {
                 const inner = gaugePoint(i % 2 === 0 ? 40 : 43, deg);
                 return <line key={i} x1={inner.x} y1={inner.y} x2={outer.x} y2={outer.y} stroke={i % 2 === 0 ? "#d4d4d8" : "#71717a"} strokeWidth={i % 2 === 0 ? 1 : .5} strokeLinecap="round" />;
               })}
-              <text x={lowAt.x} y={lowAt.y} fontSize="4.4" fill="#6ee7b7" textAnchor="middle">{round.low.toFixed(2)}</text>
-              <text x={highAt.x} y={highAt.y} fontSize="4.4" fill="#6ee7b7" textAnchor="middle">{round.high.toFixed(2)}</text>
+              <text x={lowAt.x} y={lowAt.y} fontSize="4.4" fill="#6ee7b7" textAnchor="middle">{fr(round.low, 2)}</text>
+              <text x={highAt.x} y={highAt.y} fontSize="4.4" fill="#6ee7b7" textAnchor="middle">{fr(round.high, 2)}</text>
               <g transform={`rotate(${needle})`} style={{ filter: `drop-shadow(0 0 4px ${inBand ? "rgba(52,211,153,.8)" : "rgba(251,191,36,.55)"})` }}>
                 <path d="M0 2 L-2.6 -31 L0 -39 L2.6 -31 Z" fill={inBand ? "#6ee7b7" : "#fbbf24"} />
               </g>

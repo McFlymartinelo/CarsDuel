@@ -32,7 +32,7 @@ const WORK: Record<Kind, Step[]> = {
   moteur: [
     { id: "stetho", name: "Diagnostic au stéthoscope", rule: "Écoutez les 4 cylindres : repérez celui dont le signal cliquette, puis signalez-le." },
     { id: "scrub", name: "Bain de dégraissage", rule: "Frottez le bloc : glissez le doigt sur les 5 taches de gras pour décaper le métal." },
-    { id: "valveLap", name: "Rodage des soupapes", rule: "Rôdez les soupapes : tapotez quand l'aiguille traverse la zone verte, 3 fois." },
+    { id: "valveLap", name: "Rodage des soupapes", rule: "Rodez les soupapes : tapotez quand l'aiguille traverse la zone verte, 3 fois." },
     { id: "rings", name: "Insertion des segments", rule: "Insérez les segments : glissez chaque segment dans la gorge claire du piston." },
     { id: "torque", name: "Serrage de culasse", rule: "Serrez au couple : maintenez chaque boulon jusqu'à la zone verte, puis relâchez." },
     { id: "timing", name: "Calage de distribution", rule: "Calez la distribution : alignez le vilebrequin, puis l'arbre à cames, sur leurs repères." },
@@ -133,7 +133,7 @@ export function ReconditioningWorkshop({ rewards }: { rewards: Record<Kind, Work
     setBusy(false);
     if (!answer.ok) { setError(answer.message); return; }
     if (!answer.rewarded) {
-      setResult(answer.reason === "daily" ? "Parcours terminé. Vous avez déjà reçu la pièce de secours de cette catégorie aujourd'hui : la prochaine sera disponible après minuit (heure de Paris)." : `Parcours terminé. Vous possédez déjà une pièce ${selected === "moteur" ? "moteur" : selected === "boite" ? "boîte" : "de pneus"} opérationnelle : aucune récompense de secours n'est attribuée.`);
+      setResult(answer.reason === "daily" ? "Parcours terminé. Vous avez déjà reçu la pièce de secours de cette catégorie aujourd'hui : la prochaine sera disponible après minuit (heure de Paris)." : `Parcours terminé. Vous possédez déjà ${selected === "moteur" ? "un moteur opérationnel" : selected === "boite" ? "une boîte opérationnelle" : "un pneu opérationnel"} : aucune récompense de secours n'est attribuée.`);
       return;
     }
     setDraw(answer.draw);
@@ -148,7 +148,7 @@ export function ReconditioningWorkshop({ rewards }: { rewards: Record<Kind, Work
     <details className="group overflow-hidden rounded-2xl border border-line bg-panel-deep">
       <summary className="flex cursor-pointer list-none items-center gap-3 p-4 transition hover:bg-panel [&::-webkit-details-marker]:hidden">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-amber-500/25 bg-amber-500/10 text-amber-300"><Cog size={18}/></span>
-        <span className="min-w-0 flex-1"><span className="block font-display text-base font-bold uppercase tracking-wide">Atelier de reconditionnement</span><span className="mt-1 block text-xs text-zinc-400">Mini-jeux de secours pour récupérer un moteur, une boite, des pneus... Ou pour le plaisir.</span></span>
+        <span className="min-w-0 flex-1"><span className="block font-display text-base font-bold uppercase tracking-wide">Atelier de reconditionnement</span><span className="mt-1 block text-xs text-zinc-400">Mini-jeux de secours pour récupérer un moteur, une boîte, des pneus... Ou pour le plaisir.</span></span>
         <span className="flex shrink-0 items-center gap-2"><span className="rounded-full border border-line bg-black/30 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-zinc-400">3</span><ChevronDown size={16} className="text-zinc-500 transition group-open:rotate-180" /></span>
       </summary>
       <div className="grid gap-3 border-t border-line p-3 sm:grid-cols-2 lg:grid-cols-3">

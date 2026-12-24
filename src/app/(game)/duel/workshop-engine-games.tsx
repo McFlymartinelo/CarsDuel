@@ -15,6 +15,7 @@ import {
   GearSvg,
   angleDelta,
   clamp,
+  fr,
   norm360,
   useClock,
   useTimeouts,
@@ -306,7 +307,11 @@ function traceCircuit(pipes: Pipe[]) {
   let enter = 3;
   for (let guard = 0; guard < 12; guard += 1) {
     const sides = pipeSides(pipes[r * 3 + c]);
-    if (!sides.includes(enter)) return { cells, ok: false, leak: { index: cells.length ? cells[cells.length - 1] : -1, side: enter } };
+    if (!sides.includes(enter)) {
+      // La fuite est à la sortie de la dernière durite en eau, ou à l'arrivée de la pompe.
+      const leak = cells.length ? { index: cells[cells.length - 1], side: (enter + 2) % 4 } : { index: 0, side: enter };
+      return { cells, ok: false, leak };
+    }
     cells.push(r * 3 + c);
     const exit = sides.find((side) => side !== enter) ?? enter;
     const nr = r + SIDE_STEP[exit][0];
@@ -814,7 +819,7 @@ function RodAssemblyGame({ name, onWin, onMiss }: GameProps) {
   const choose = (dia: number) => {
     setSelected((value) => (value === dia ? null : dia));
     setTone("idle");
-    setMessage(`Bielle Ø ${dia} sélectionnée : touchez le cylindre au même diamètre.`);
+    setMessage(selected === dia ? "Choisissez une bielle dans la réserve." : `Bielle Ø ${dia} sélectionnée : touchez le cylindre au même diamètre.`);
   };
 
   const place = (index: number) => {
@@ -983,13 +988,13 @@ function CompressionGame({ name, onWin, onMiss }: GameProps) {
     if (selected == null) return;
     if (selected === config.faulty) {
       setTone("ok");
-      setMessage(`Cylindre ${selected + 1} : ${config.values[selected].toFixed(1)} bar, hors tolérance. Diagnostic correct.`);
+      setMessage(`Cylindre ${selected + 1} : ${fr(config.values[selected])} bar, hors tolérance. Diagnostic correct.`);
       win();
       return;
     }
     setExcluded((list) => list.map((value, index) => value || index === selected));
     setTone("bad");
-    setMessage(`Cylindre ${selected + 1} : ${config.values[selected].toFixed(1)} bar, dans la tolérance. Cherchez ailleurs.`);
+    setMessage(`Cylindre ${selected + 1} : ${fr(config.values[selected])} bar, dans la tolérance. Cherchez ailleurs.`);
     setSelected(null);
     onMiss();
   };
@@ -997,7 +1002,7 @@ function CompressionGame({ name, onWin, onMiss }: GameProps) {
   return (
     <GameFrame
       name={name}
-      badge={`${config.spec.toFixed(1)} ± ${config.tol.toFixed(2)} bar`}
+      badge={`${fr(config.spec)} ± ${fr(config.tol, 2)} bar`}
       message={message}
       tone={tone}
       footer={<ActionButton onClick={signal} disabled={selected == null}>Signaler ce cylindre</ActionButton>}
@@ -1007,9 +1012,9 @@ function CompressionGame({ name, onWin, onMiss }: GameProps) {
         <div className="relative z-10 space-y-3">
           <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-black/35 px-2.5 py-2 text-[11px]">
             <span className="text-zinc-400">Compression nominale</span>
-            <span className="font-display text-base font-bold tabular-nums text-emerald-300">{config.spec.toFixed(1)} bar</span>
+            <span className="font-display text-base font-bold tabular-nums text-emerald-300">{fr(config.spec)} bar</span>
             <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-semibold text-emerald-200">
-              tol. ± {config.tol.toFixed(2)}
+              tol. ± {fr(config.tol, 2)}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -1022,7 +1027,7 @@ function CompressionGame({ name, onWin, onMiss }: GameProps) {
                   type="button"
                   disabled={out}
                   aria-pressed={active}
-                  aria-label={`Cylindre ${index + 1}, ${value.toFixed(1)} bar${out ? ", écarté" : ""}`}
+                  aria-label={`Cylindre ${index + 1}, ${fr(value)} bar${out ? ", écarté" : ""}`}
                   onClick={() => {
                     setSelected(index);
                     setTone("idle");
@@ -1035,7 +1040,7 @@ function CompressionGame({ name, onWin, onMiss }: GameProps) {
                   <span className="flex items-baseline justify-between gap-1">
                     <span className="text-[9px] font-semibold uppercase tracking-widest text-zinc-500">Cyl. {index + 1}</span>
                     <span className="font-display text-2xl font-bold tabular-nums text-zinc-100">
-                      {value.toFixed(1)}
+                      {fr(value)}
                       <small className="ml-0.5 text-[9px] font-semibold text-zinc-500">bar</small>
                     </span>
                   </span>
@@ -1105,7 +1110,7 @@ function IgnitionTimingGame({ name, onWin, onMiss }: GameProps) {
   const validate = () => {
     if (inBand) {
       setTone("ok");
-      setMessage(`Allumage calé à ${timing.toFixed(1)}° : l'étincelle part au bon moment.`);
+      setMessage(`Allumage calé à ${fr(timing)}° : l'étincelle part au bon moment.`);
       win();
       return;
     }
@@ -1123,14 +1128,14 @@ function IgnitionTimingGame({ name, onWin, onMiss }: GameProps) {
   return (
     <GameFrame
       name={name}
-      badge={`${timing.toFixed(1)}°`}
+      badge={`${fr(timing)}°`}
       message={message}
       tone={tone}
       footer={
         <div className="mt-3 space-y-2">
           <div className="flex items-center justify-center gap-2">
             <SmallButton onClick={() => set(timing - 1)} aria-label="Réduire l'avance de 1 degré">−1°</SmallButton>
-            <span className="min-w-20 text-center font-display text-lg font-bold tabular-nums text-amber-200">{timing.toFixed(1)}°</span>
+            <span className="min-w-20 text-center font-display text-lg font-bold tabular-nums text-amber-200">{fr(timing)}°</span>
             <SmallButton onClick={() => set(timing + 1)} aria-label="Augmenter l'avance de 1 degré">+1°</SmallButton>
           </div>
           <input
@@ -1151,10 +1156,10 @@ function IgnitionTimingGame({ name, onWin, onMiss }: GameProps) {
         <PartArt src="/cards/moteur/_4-cylindres.webp" opacity={0.12} />
         <div className="relative z-10">
           <p className="mb-1 text-center text-xs font-semibold text-emerald-200">
-            Objectif : {low.toFixed(1)}° à {high.toFixed(1)}° d&apos;avance
+            Objectif : {fr(low)}° à {fr(high)}° d&apos;avance
           </p>
           <div className="flex items-center justify-center gap-2">
-            <svg viewBox="-70 -70 140 124" className="w-[54%] max-w-[220px]" role="img" aria-label={`Jauge d'allumage : ${timing.toFixed(1)} degrés, cible ${config.target} degrés`}>
+            <svg viewBox="-70 -70 140 124" className="w-[54%] max-w-[220px]" role="img" aria-label={`Jauge d'allumage : ${fr(timing)} degrés, cible ${config.target} degrés`}>
               <defs>
                 <linearGradient id="ignition-bezel" x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0%" stopColor="#e4e4e7" />
@@ -1195,7 +1200,7 @@ function IgnitionTimingGame({ name, onWin, onMiss }: GameProps) {
               <circle r="8" fill="#27272a" stroke="url(#ignition-bezel)" strokeWidth="1.3" />
               <circle r="3" fill="#111114" stroke="#71717a" strokeWidth=".7" />
               <rect x="-34" y="22" width="68" height="21" rx="6" fill="#09090b" stroke={inBand ? "#34d399" : "#3f3f46"} />
-              <text y="37" fontSize="11" fontWeight="700" fill={inBand ? "#6ee7b7" : "#fde68a"} textAnchor="middle">{timing.toFixed(1)}°</text>
+              <text y="37" fontSize="11" fontWeight="700" fill={inBand ? "#6ee7b7" : "#fde68a"} textAnchor="middle">{fr(timing)}°</text>
               <text y="49" fontSize="4.2" letterSpacing="1.4" textAnchor="middle" fill="#71717a">AVANCE</text>
             </svg>
             <svg viewBox="0 0 200 78" className="w-[44%] max-w-[190px] rounded-lg border border-line bg-black/45" role="img" aria-label="Courbe d'allumage avec la zone cible">
@@ -1208,7 +1213,7 @@ function IgnitionTimingGame({ name, onWin, onMiss }: GameProps) {
               <text x="184" y="75" fontSize="5" fill="#71717a">30°</text>
             </svg>
           </div>
-          <p className="mt-1 text-center text-[10px] text-zinc-500">Zone verte = tolérance de ±{config.tol.toFixed(1)}° autour de la valeur cible.</p>
+          <p className="mt-1 text-center text-[10px] text-zinc-500">Zone verte = tolérance de ±{fr(config.tol)}° autour de la valeur cible.</p>
         </div>
       </GameBoard>
     </GameFrame>
@@ -1411,12 +1416,12 @@ function CrankshaftBalanceGame({ name, onWin, onMiss }: GameProps) {
   const check = () => {
     if (residual <= 3) {
       setTone("ok");
-      setMessage(`Balourd résiduel ${residual.toFixed(1)} g·cm : le vilebrequin tourne rond.`);
+      setMessage(`Balourd résiduel ${fr(residual)} g·cm : le vilebrequin tourne rond.`);
       win();
       return;
     }
     setTone("bad");
-    setMessage(`Balourd résiduel ${residual.toFixed(1)} g·cm vers ${crankClock(residualAngle)} h : ajoutez du poids à l'opposé.`);
+    setMessage(`Balourd résiduel ${fr(residual)} g·cm vers ${crankClock(residualAngle)} h : ajoutez du poids à l'opposé.`);
     onMiss();
   };
 
@@ -1492,7 +1497,7 @@ function CrankshaftBalanceGame({ name, onWin, onMiss }: GameProps) {
           </svg>
         </Rotary>
         <p className="px-2 pb-1 text-center text-xs text-zinc-300">
-          Balourd : <b className="text-red-300">{round.heavyGrams} g·cm à {crankClock(round.heavyAngle)} h</b> · résiduel : <b className={residual <= 3 ? "text-emerald-300" : "text-amber-200"}>{residual.toFixed(1)} g·cm</b> · objectif ≤ 3 g·cm
+          Balourd : <b className="text-red-300">{round.heavyGrams} g·cm à {crankClock(round.heavyAngle)} h</b> · résiduel : <b className={residual <= 3 ? "text-emerald-300" : "text-amber-200"}>{fr(residual)} g·cm</b> · objectif ≤ 3 g·cm
         </p>
         {masses.length > 0 && (
           <p className="px-2 pb-1 text-center text-[10px] text-zinc-500">

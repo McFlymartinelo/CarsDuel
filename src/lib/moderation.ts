@@ -7,6 +7,31 @@ export const REPORT_REASONS = {
 } as const;
 export type ReportReason = keyof typeof REPORT_REASONS;
 
+/** Motifs des mouvements de pièces écrits par les fonctions SQL. */
+export const COIN_REASONS: Record<string, string> = {
+  admin: "Correction d'un administrateur",
+  clm_medal: "Contre-la-montre : médaille",
+  clm_participation: "Contre-la-montre : participation",
+  collector_challenge: "Défi du collectionneur",
+  config_pair: "Bonus de configuration",
+  daily_quest: "Défi quotidien",
+  duel_attack: "Duel : attaque",
+  duel_defense: "Duel : défense",
+  dyno_medal: "Banc d'essai : médaille",
+  dyno_participation: "Banc d'essai : participation",
+  leaderboard_monthly: "Prime de classement mensuel",
+  leaderboard_weekly: "Prime de classement hebdomadaire",
+  market_purchase: "Marketplace : achat",
+  market_sale: "Marketplace : vente",
+  offer_escrow: "Offre : mise en attente",
+  offer_refund: "Offre : remboursement",
+  recycle: "Recyclage",
+  shop_purchase: "Boutique : achat",
+  trade_offer: "Échange : pièces",
+  trade_tax: "Échange : taxe",
+  warranty_extension: "Extension de garantie",
+};
+
 /** Durées proposées ; « illimitee » n'a pas de date de fin. */
 export const SUSPENSION_DAYS = { "1": 1, "7": 7, "30": 30, illimitee: null } as const;
 export const SUSPENSION_LABELS: Record<keyof typeof SUSPENSION_DAYS, string> = {
