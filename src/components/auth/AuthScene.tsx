@@ -1,3 +1,4 @@
+import { LegalLinks } from "@/components/LegalLinks";
 import { Logo } from "@/components/Logo";
 
 /** Décor commun aux écrans d'authentification : atelier, marque, pied de page. */
@@ -18,6 +19,9 @@ export function AuthScene({ children }: { children: React.ReactNode }) {
       {children}
 
       <p className="auth-foot">Duels de cartes automobiles · Jouable sur mobile et ordinateur</p>
+      <div className="relative z-[2]">
+        <LegalLinks />
+      </div>
     </main>
   );
 }

@@ -19,7 +19,7 @@ export default async function GameLayout({ children }: { children: React.ReactNo
   // Ces deux opérations ne dépendent pas l'une de l'autre : on les lance ensemble.
   // La lecture des notifications reste après le règlement des récompenses pour inclure les primes versées.
   await Promise.all([
-    settleLeaderboardRewards(),
+    settleLeaderboardRewards().catch((e) => console.error("primes de classement indisponibles :", e)),
     // Les notifications ne doivent jamais empêcher d'afficher une page (ex. migration pas encore appliquée).
     touchQuest(user.id, "connect").catch((e) => console.error("quêtes indisponibles :", e)),
   ]);
@@ -37,6 +37,7 @@ export default async function GameLayout({ children }: { children: React.ReactNo
         scrapCubes={user.scrap_cubes}
         xpWeek={Number(user.xp_week)}
         xpMonth={Number(user.xp_month)}
+        isAdmin={user.is_admin}
         pullsAvailable={user.last_daily_pull !== parisToday() || user.last_weekly_pull !== parisWeekStart()}
         notifications={notifications}
         signOut={signOut}

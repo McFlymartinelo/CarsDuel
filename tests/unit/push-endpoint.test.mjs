@@ -16,3 +16,13 @@ test("endpoint push : refuse HTTP, localhost et adresses privées", () => {
   assert.equal(isAllowedPushEndpoint("https://[fd00::1]/push"), false);
   assert.equal(isAllowedPushEndpoint("pas une url"), false);
 });
+
+test("endpoint push : refuse tout hôte hors des services de navigateur", () => {
+  for (const url of [
+    "https://localhost./push", "https://127.0.0.1.nip.io/push", "https://localtest.me/push",
+    "https://[::ffff:127.0.0.1]/push", "https://db/push", "https://example.com/push",
+    "https://fcm.googleapis.com.example.com/x", "https://evilfcm.googleapis.com/x", "https://fcm.googleapis.com:8443/x",
+  ]) assert.equal(isAllowedPushEndpoint(url), false, url);
+  assert.equal(isAllowedPushEndpoint("https://web.push.apple.com/abc"), true);
+  assert.equal(isAllowedPushEndpoint("https://wns2-par02p.notify.windows.com/w/?token=abc"), true);
+});

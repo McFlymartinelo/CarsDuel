@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { buttonClass } from "@/components/ui/Button";
+import { PlayerSafety } from "@/components/players/PlayerSafety";
 import { TradeComposer } from "@/components/marketplace/TradeComposer";
 import { TradeIncomingModal } from "@/components/marketplace/TradeIncomingModal";
 import { cancelTradeOffer, lookupTradePartner, searchTradePlayers } from "@/app/(game)/marketplace/trade-actions";
@@ -510,6 +511,7 @@ export function TradeCenter({
                     <Clock size={13} /> Expire le {formatDateTime(offer.expires_at)}
                   </p>
                 </div>
+                <PlayerSafety username={usernameOf(offer.proposer_id)} label="Signaler" />
                 <button
                   type="button"
                   onClick={() => setViewing({ offer, senderName: usernameOf(offer.proposer_id) })}

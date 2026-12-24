@@ -2333,3 +2333,45 @@ html {
     animation: none;
   }
 }
+
+/* Mot de passe oublié : carte à une seule colonne. */
+.auth-card-single {
+  grid-template-columns: 1fr;
+  max-width: 28rem;
+}
+
+/* Pages légales */
+.legal {
+  color: #d4d4d8;
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.legal h1 {
+  margin-bottom: 1.25rem;
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.legal h2 {
+  margin: 1.75rem 0 0.5rem;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #fcd34d;
+}
+
+.legal p + p {
+  margin-top: 0.5rem;
+}
+
+.legal ul {
+  display: grid;
+  gap: 0.4rem;
+  padding-left: 1.2rem;
+  list-style: disc;
+}

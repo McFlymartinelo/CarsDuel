@@ -180,7 +180,7 @@ export function ClmForm({
         <TileBody
           title="Contre-la-montre solo"
           text="Le circuit du jour · 3 médailles à viser"
-          image="/trophees/medaille_chrono_or.png"
+          image="/trophees/medaille_chrono_or.webp"
           imageFit="contain"
         />
       </button>

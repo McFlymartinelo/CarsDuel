@@ -2,10 +2,10 @@
 
 Tu travailles dans le dépôt **CarsDuel** (Next.js 16, React 19, Tailwind v4, TypeScript, PostgreSQL).
 Objectif : ajouter, sous le verdict de l'écran de résultat, un bloc **« diagnostic »** identique à la maquette
-`public/mockups/duel-diagnostic.html` (styles dans `public/mockups/duel-diagnostic.css`).
+`tools/mockups/duel-diagnostic.html` (styles dans `tools/mockups/duel-diagnostic.css`).
 
 Contraintes absolues :
-- **Ne modifie pas** les fichiers de maquette (`public/mockups/*`).
+- **Ne modifie pas** les fichiers de maquette (`tools/mockups/*`).
 - **Aucune migration, aucune requête supplémentaire, aucune dépendance npm.**
 - Le diagnostic est calculé **uniquement** à partir du `DuelReport` déjà chargé.
 - Tout le texte est en français, avec virgule décimale, signe moins `−` (U+2212) et unités `ch`, `kg`, `ms`, `%`, `pts`.
@@ -14,9 +14,9 @@ Contraintes absolues :
 
 ## 0. À lire avant d'écrire du code
 
-1. `public/mockups/duel-diagnostic.html` et `public/mockups/duel-diagnostic.css` : référence visuelle officielle
+1. `tools/mockups/duel-diagnostic.html` et `tools/mockups/duel-diagnostic.css` : référence visuelle officielle
    (3 écrans : défaite pneus, victoire mécanique, casse moteur). Ouvre-la dans le navigateur si besoin :
-   `http://localhost:3000/mockups/duel-diagnostic.html`.
+   `tools/mockups/duel-diagnostic.html`.
 2. `src/components/DuelResult.tsx` : écran cible (verdict lignes 71-76, actions lignes 78-105).
 3. `src/lib/types.ts` : `DuelReport` (lignes 171-209).
 4. `src/app/(game)/duel/actions.ts` (lignes 100-160) : construction du `DuelReport`. Points importants :
@@ -253,7 +253,7 @@ node --test tests/unit/duel-diagnosis.test.mjs
 ```
 
 Puis vérification visuelle sur `/duel` : provoquer un duel (ou utiliser un compte de test) et comparer
-côte à côte avec `public/mockups/duel-diagnostic.html` (espacement, tailles de titre, couleurs, chips).
+côte à côte avec `tools/mockups/duel-diagnostic.html` (espacement, tailles de titre, couleurs, chips).
 
 ## 7. Critères d'acceptation
 
@@ -262,4 +262,4 @@ côte à côte avec `public/mockups/duel-diagnostic.html` (espacement, tailles d
 - [ ] Une seule phrase + 2 ou 3 chips ; ton factuel, jamais culpabilisant ; aucune recommandation d'achat.
 - [ ] Aucune requête, migration ou dépendance ajoutée ; `DuelReport` reste la seule source.
 - [ ] `typecheck`, `eslint` et les tests unitaires passent.
-- [ ] Aucun fichier de `public/mockups/` modifié.
+- [ ] Aucun fichier de `tools/mockups/` modifié.

@@ -34,7 +34,7 @@ export interface CounterDraft extends TradeDraft {
 
 /** Suggestions de pseudos pour l'autocomplétion (8 maximum, jamais soi-même). */
 export async function searchTradePlayers(query: string): Promise<ActionState<TradePlayerSuggestion[]>> {
-  const term = String(query ?? "").trim();
+  const term = String(query ?? "").trim().slice(0, 24);
   if (!term) return { ok: true, data: [] };
   const escaped = term.replace(/[\\%_]/g, (match) => `\\${match}`);
   return callRpc<TradePlayerSuggestion[]>(
@@ -43,11 +43,13 @@ export async function searchTradePlayers(query: string): Promise<ActionState<Tra
          select id, username
            from public_profiles
           where id <> $1::uuid
+            and id not in (select blocked_id from player_blocks where blocker_id = $1::uuid)
             and username ilike $2 escape '\\'
           order by position(lower($3) in lower(username)), username
           limit 8
        ) p`,
     (id) => [id, `%${escaped}%`, term],
+    null,
   );
 }
 
@@ -56,6 +58,7 @@ export async function lookupTradePartner(username: string): Promise<ActionState<
   const result = await callRpc<TradePartner>(
     "select public.trade_partner($1::uuid, $2::text) as r",
     (id) => [id, String(username ?? "").trim()],
+    null,
   );
   if (!result?.ok || !result.data) return result;
   return {

@@ -6,7 +6,7 @@ before(async () => {
   await withAdmin(ensureTemplates);
 });
 
-test("grant_starter_kit : 2 moteurs et 2 boîtes communs, 5 bonus, 5 pneus au hasard, sans config", async () => {
+test("grant_starter_kit : 2 moteurs et 2 boîtes communs, 5 bonus, 5 pneus au hasard, config montée", async () => {
   const user = await withAdmin(async (c) => {
     const id = await createPlayer(c);
     await c.query("select private.grant_starter_kit($1)", [id]);
@@ -28,7 +28,7 @@ test("grant_starter_kit : 2 moteurs et 2 boîtes communs, 5 bonus, 5 pneus au ha
     assert.equal(of("pneus").length, 5);
     assert.ok(of("pneus").every((r) => r.tire_type !== null));
     const decks = await c.query("select id from user_decks where owner_id = $1", [user]);
-    assert.equal(decks.rows.length, 0);
+    assert.equal(decks.rows.length, 1);
   });
 });
 

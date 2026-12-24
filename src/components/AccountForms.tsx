@@ -3,8 +3,10 @@
 import { useActionState, useEffect, useState } from "react";
 import { useToast } from "@/components/ui/Toast";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
+import type { EmailChangeData } from "@/lib/auth-types";
 import type { ActionState } from "@/lib/types";
 
+type EmailAction = (prev: ActionState<EmailChangeData>, fd: FormData) => Promise<ActionState<EmailChangeData>>;
 type Action = (prev: ActionState, fd: FormData) => Promise<ActionState>;
 
 /** Les erreurs de saisie restent près du champ ; seuls les succès passent en toast. */
@@ -21,18 +23,49 @@ const field = "flex flex-col gap-1 text-sm";
 const label = "text-zinc-400";
 const save = "min-h-11 rounded-lg bg-amber-500 px-4 font-display text-lg font-bold uppercase text-black hover:bg-amber-400 disabled:opacity-50";
 
+/** Monté à neuf pour chaque demande (clé = requestId), masqué une fois l'adresse confirmée. */
+function ConfirmEmailForm({ request, action }: { request: EmailChangeData; action: Action }) {
+  const [state, formAction, pending] = useActionState(action, null);
+  const { toast } = useToast();
+  useEffect(() => {
+    if (state?.ok) toast({ tone: "success", title: state.message ?? "E-mail mis à jour.", key: "profile-email" });
+  }, [state, toast]);
+  if (state?.ok) return null;
+
+  return (
+    <form action={formAction} className="space-y-3 rounded-xl border border-amber-500/40 bg-panel p-4">
+      <h2 className="font-display text-xl font-bold uppercase">Confirmer l&apos;adresse</h2>
+      <p className="text-sm text-zinc-400" role="status">
+        Si {request.emailMasked} est disponible, un code à 6 chiffres vient d&apos;y être envoyé. Votre e-mail actuel
+        reste valable jusqu&apos;à la confirmation.
+      </p>
+      <label className={field}>
+        <span className={label}>Code reçu</span>
+        <input name="code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={9} required />
+      </label>
+      {process.env.NODE_ENV !== "production" && request.devOtp && (
+        <p className="text-xs text-amber-300">Mode développement — code : {request.devOtp}</p>
+      )}
+      <button disabled={pending} className={save}>{pending ? "…" : "Confirmer"}</button>
+      <Status state={state} />
+    </form>
+  );
+}
+
 export function AccountForms({
   username,
   email,
   updateUsername,
   updateEmail,
+  confirmEmail,
   updatePassword,
   deleteAccount,
 }: {
   username: string;
   email: string;
   updateUsername: Action;
-  updateEmail: Action;
+  updateEmail: EmailAction;
+  confirmEmail: Action;
   updatePassword: Action;
   deleteAccount: Action;
 }) {
@@ -64,7 +97,7 @@ export function AccountForms({
     if (nameState?.ok) toast({ tone: "success", title: nameState.message ?? "Pseudo mis à jour.", key: "profile-username" });
   }, [nameState, toast]);
   useEffect(() => {
-    if (mailState?.ok) toast({ tone: "success", title: mailState.message ?? "E-mail mis à jour.", key: "profile-email" });
+    if (mailState?.ok && !mailState.data?.requestId) toast({ tone: "success", title: mailState.message ?? "E-mail mis à jour.", key: "profile-email" });
   }, [mailState, toast]);
   useEffect(() => {
     if (pwState?.ok) toast({ tone: "success", title: pwState.message ?? "Mot de passe mis à jour.", key: "profile-password" });
@@ -109,6 +142,10 @@ export function AccountForms({
         <button disabled={mailPending} className={save}>{mailPending ? "…" : "Enregistrer"}</button>
         <Status state={mailState} />
       </form>
+
+      {mailState?.ok && mailState.data?.requestId && (
+        <ConfirmEmailForm key={mailState.data.requestId} request={mailState.data} action={confirmEmail} />
+      )}
 
       <form action={pwAction} className="space-y-3 rounded-xl border border-line bg-panel p-4">
         <h2 className="font-display text-xl font-bold uppercase">Mot de passe</h2>

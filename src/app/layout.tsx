@@ -4,6 +4,7 @@ import { LaunchGate } from "@/components/LaunchGate";
 import { PwaManager } from "@/components/PwaManager";
 import { ToastProvider } from "@/components/ui/Toast";
 import { pwaIcon } from "@/lib/pwa-icons";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const rajdhani = Rajdhani({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-rajdhani" });
@@ -22,9 +23,18 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   applicationName: "CarsDuel",
   title: "CarsDuel",
   description: "Jeu de cartes automobile asynchrone : deck-building, duels fantômes, marketplace.",
+  openGraph: {
+    type: "website",
+    locale: "fr_FR",
+    siteName: "CarsDuel",
+    title: "CarsDuel — Monte ta voiture, gagne tes duels",
+    description: "Collectionne moteurs, boîtes et pneus, compose ta configuration et défie les autres pilotes. Gratuit.",
+  },
+  twitter: { card: "summary_large_image" },
   appleWebApp: {
     capable: true,
     title: "CarsDuel",

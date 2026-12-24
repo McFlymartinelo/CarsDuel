@@ -15,9 +15,9 @@ type Kind = WorkshopKind;
 type Step = { id: StageId; name: string; rule: string };
 type Tile = { kind: Kind; title: string; modalTitle: string; image: string };
 const TILES: Tile[] = [
-  { kind: "moteur", title: "Moteur commun", modalTitle: "Reconditionner un moteur", image: "/workshop/engine-workshop-v2.png" },
-  { kind: "boite", title: "Boîte commune", modalTitle: "Reconditionner une boîte", image: "/workshop/gearbox.png" },
-  { kind: "pneus", title: "Pneu Route", modalTitle: "Rechaper des pneus", image: "/workshop/tires.png" },
+  { kind: "moteur", title: "Moteur commun", modalTitle: "Reconditionner un moteur", image: "/workshop/engine-workshop-v2.webp" },
+  { kind: "boite", title: "Boîte commune", modalTitle: "Reconditionner une boîte", image: "/workshop/gearbox.webp" },
+  { kind: "pneus", title: "Pneu Route", modalTitle: "Rechaper des pneus", image: "/workshop/tires.webp" },
 ];
 
 /** Ordre des étapes de chaque parcours : ajouter ou déplacer un jeu se fait ici. */

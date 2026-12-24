@@ -4,6 +4,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
+# Adresse publique : docker build --build-arg APP_URL=https://exemple.fr .
+ARG APP_URL
+ENV APP_URL=$APP_URL
 COPY . .
 RUN npm run build
 

@@ -6,7 +6,9 @@ import jwt from "jsonwebtoken";
  * session reste un jeton opaque relu en base.
  */
 
-export type OtpPurpose = "register" | "login";
+export type OtpPurpose = "register" | "login" | "reset";
+/** Le changement d'e-mail se fait connecté : code stocké, mais jamais de jeton. */
+export type StoredOtpPurpose = OtpPurpose | "email_change";
 
 export const OTP_JWT_ISSUER = "carsduel";
 export const OTP_JWT_AUDIENCE = "carsduel-otp";
@@ -80,7 +82,7 @@ export function readOtpToken(token: string | null | undefined): OtpTokenResult {
     };
     if (typeof sub !== "string" || sub.length === 0) return { ok: false, message: OTP_TOKEN_ERROR };
     if (purpose !== "otp") return { ok: false, message: OTP_TOKEN_ERROR };
-    if (otpPurpose !== "register" && otpPurpose !== "login") {
+    if (otpPurpose !== "register" && otpPurpose !== "login" && otpPurpose !== "reset") {
       return { ok: false, message: OTP_TOKEN_ERROR };
     }
     return { ok: true, userId: sub, otpPurpose };

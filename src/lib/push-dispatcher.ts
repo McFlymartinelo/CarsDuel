@@ -3,7 +3,8 @@ import { withAdmin } from "@/lib/db";
 import { getVapidConfig, sendPushToUser } from "@/lib/push";
 
 const MAX_ATTEMPTS = 6;
-const CLAIM_SECONDS = 120;
+const CLAIM_SECONDS = 300;
+const PARALLEL = 10;
 const STALE_HOURS = 24;
 
 interface OutboxRow {
@@ -68,13 +69,13 @@ export async function dispatchPushOutbox({ limit = 100 }: { limit?: number } = {
   let skipped = 0;
   let failed = 0;
 
-  for (const row of rows) {
+  async function deliver(row: OutboxRow) {
     const ageHours = (Date.now() - new Date(row.created_at).getTime()) / 3_600_000;
 
     if (ageHours > STALE_HOURS) {
       await markSent(row.id, "expired");
       skipped += 1;
-      continue;
+      return;
     }
 
     try {
@@ -91,14 +92,14 @@ export async function dispatchPushOutbox({ limit = 100 }: { limit?: number } = {
       if (result.sent > 0) {
         await markSent(row.id, result.failed > 0 ? "partial" : null);
         sent += 1;
-        continue;
+        return;
       }
 
       if (result.skipped) {
         // Aucun abonnement au moment de l'événement : inutile de rejouer plus tard.
         await markSent(row.id, result.reason ?? "skipped");
         skipped += 1;
-        continue;
+        return;
       }
 
       await retryLater(row, result.errors?.[0]?.message ?? "Aucun appareil joint");
@@ -107,6 +108,10 @@ export async function dispatchPushOutbox({ limit = 100 }: { limit?: number } = {
       await retryLater(row, error instanceof Error ? error.message : "Erreur inconnue");
       failed += 1;
     }
+  }
+
+  for (let i = 0; i < rows.length; i += PARALLEL) {
+    await Promise.all(rows.slice(i, i + PARALLEL).map(deliver));
   }
 
   const remaining = await withAdmin(async (c) => {

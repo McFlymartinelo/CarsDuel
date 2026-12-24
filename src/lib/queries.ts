@@ -34,10 +34,10 @@ export const LISTING_PAGE_SIZE = 30;
 export const OFFER_LIMIT = 50;
 export const DUEL_PAGE_SIZE = 20;
 
-const CARD_SELECT = `select uc.*, to_jsonb(t) as card_templates
+const CARD_SELECT = `select uc.*, to_jsonb(t) - 'manufacturers' as card_templates
   from user_cards uc join card_templates t on t.id = uc.template_id`;
 
-const LISTING_SELECT = `select l.*, (to_jsonb(uc) || jsonb_build_object('card_templates', to_jsonb(t))) as user_cards
+const LISTING_SELECT = `select l.*, (to_jsonb(uc) || jsonb_build_object('card_templates', to_jsonb(t) - 'manufacturers')) as user_cards
   from marketplace_listings l
   join user_cards uc on uc.id = l.card_id
   join card_templates t on t.id = uc.template_id`;
@@ -151,7 +151,7 @@ async function qCatalog(c: PoolClient, filter?: CatalogQuery) {
     if (search) where.push(search);
   }
   return (await c.query<CatalogRow>(
-    `select s.id, s.price, s.stock, to_jsonb(t) as card_templates
+    `select s.id, s.price, s.stock, to_jsonb(t) - 'manufacturers' as card_templates
        from shop_catalog s join card_templates t on t.id = s.template_id
       where ${where.join(" and ")} order by s.price, t.name`, params)).rows;
 }
@@ -327,9 +327,12 @@ export const loadDynoChallenge = (uid: string) =>
 
 /** Configs Constructeur : défi de la semaine, teaser, progression et paires déjà validées. */
 export const loadConfigChallenge = (uid: string) =>
-  withUser(uid, async (c) =>
-    (await c.query<{ r: ConfigChallenge }>("select public.config_challenge_status($1::uuid) as r", [uid])).rows[0]?.r ?? null,
-  );
+  withUser(uid, async (c) => {
+    const r = (await c.query<{ r: ConfigChallenge }>("select public.config_challenge_status($1::uuid) as r", [uid])).rows[0]?.r;
+    if (!r) return null;
+    // Seule l'énigme part au navigateur : ni marque, ni réponse du défi.
+    return { ...r, challenge: r.challenge && { riddle: r.challenge.riddle } };
+  });
 
 /** Marketplace : annonces filtrées (page), offres, inventaire et pseudos des vendeurs. */
 export const loadMarketplacePage = (uid: string, page = 1, filter?: CatalogQuery | null) =>
@@ -446,7 +449,7 @@ export const loadTradeCenterPage = (uid: string) =>
     const ids = offers.map((o) => o.id);
     const items = ids.length === 0 ? [] : (await c.query<TradeItemRow>(
       `select i.id, i.trade_id, i.side, i.card_id,
-              (to_jsonb(uc) || jsonb_build_object('card_templates', to_jsonb(t))) as user_cards
+              (to_jsonb(uc) || jsonb_build_object('card_templates', to_jsonb(t) - 'manufacturers')) as user_cards
          from trade_offer_items i
          join user_cards uc on uc.id = i.card_id
          join card_templates t on t.id = uc.template_id
@@ -493,7 +496,7 @@ export const loadShopPage = (uid: string, filter: CatalogQuery) =>
  */
 export const loadCollectorCollection = (uid: string) =>
   withUser(uid, async (c) => (await c.query<{ card_templates: CardTemplate; obtained: boolean }>(
-    `select to_jsonb(t) as card_templates,
+    `select to_jsonb(t) - 'manufacturers' as card_templates,
             exists (select 1 from collector_obtained co where co.owner_id = $1 and co.template_id = t.id) as obtained
        from card_templates t
       order by t.category, t.code nulls last, t.name`, [uid])).rows);
@@ -502,3 +505,12 @@ export const loadCollectorCollection = (uid: string) =>
 export const loadCollectorChallengeClaims = (uid: string) =>
   withUser(uid, async (c) => (await c.query<{ challenge_key: string }>(
     `select challenge_key from collector_challenge_claims where owner_id = $1`, [uid])).rows.map((row) => row.challenge_key));
+
+export async function getBlockedPlayers(uid: string): Promise<{ id: string; username: string }[]> {
+  return withUser(uid, async (c) =>
+    (await c.query<{ id: string; username: string }>(
+      `select p.id, p.username from player_blocks b join public_profiles p on p.id = b.blocked_id
+        where b.blocker_id = $1 order by lower(p.username)`,
+      [uid],
+    )).rows);
+}

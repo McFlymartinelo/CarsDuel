@@ -4,6 +4,8 @@ node_modules
 assets-src
 tests
 tools
+db/export
+backups
 .env
 .env.*
 *.tsbuildinfo

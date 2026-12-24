@@ -1,7 +1,11 @@
 import "server-only";
 import webpush from "web-push";
 import { withAdmin } from "@/lib/db";
+import { isAllowedPushEndpoint } from "@/lib/push-endpoint";
 import { pwaIcon } from "@/lib/pwa-icons";
+
+/** Un service push qui ne répond pas ne doit pas retenir la file. */
+const SEND_TIMEOUT_MS = 8_000;
 
 export interface PushPayload {
   title: string;
@@ -101,15 +105,19 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
   let failed = 0;
   const errors: PushError[] = [];
 
-  for (const subscription of subscriptions) {
+  // 10 appareils au plus par joueur (cf. upsert_push_subscription) : envoi en parallèle.
+  await Promise.all(subscriptions.map(async (subscription) => {
     try {
+      if (!isAllowedPushEndpoint(subscription.endpoint)) {
+        throw Object.assign(new Error("Service push non reconnu"), { statusCode: 410 });
+      }
       await webpush.sendNotification(
         {
           endpoint: subscription.endpoint,
           keys: { p256dh: subscription.p256dh, auth: subscription.auth },
         },
         body,
-        { TTL: 86_400, urgency: "high" },
+        { TTL: 86_400, urgency: "high", timeout: SEND_TIMEOUT_MS },
       );
       sent += 1;
     } catch (error) {
@@ -131,7 +139,7 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
         ).catch(() => {});
       }
     }
-  }
+  }));
 
   return { sent, failed, skipped: false, errors: errors.length > 0 ? errors : undefined };
 }

@@ -25,7 +25,8 @@ test("session : expiration à 30 jours", () => {
 test("rate limiting : plafonds par défaut et surcharge par l'environnement", () => {
   const defaults = authLimits({});
   assert.equal(defaults.loginIp, 20);
-  assert.equal(defaults.loginFailEmail, 5);
+  assert.equal(defaults.loginFailPair, 5);
+  assert.equal(defaults.loginFailEmail, 50);
   assert.equal(defaults.signupIp, 5);
   assert.equal(defaults.otpSendIp, 8);
   assert.equal(defaults.otpVerifyIp, 20);
@@ -40,7 +41,7 @@ test("rate limiting : plafonds par défaut et surcharge par l'environnement", ()
     AUTH_OTP_RESEND_MS: "1500",
   });
   assert.equal(custom.loginIp, 3);
-  assert.equal(custom.loginFailEmail, 2);
+  assert.equal(custom.loginFailPair, 2);
   assert.equal(custom.signupIp, 4);
   assert.equal(custom.otpSendIp, 1);
   assert.equal(custom.otpVerifyIp, 6);

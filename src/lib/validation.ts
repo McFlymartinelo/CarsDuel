@@ -15,12 +15,22 @@ export function normalizeEmail(value: unknown): string {
   return String(value ?? "").trim().toLowerCase();
 }
 
+/** Pseudos réservés : un joueur ne doit pas pouvoir se faire passer pour l'équipe. */
+const RESERVED_USERNAME_RE =
+  /^(?:admin(?:istrat(?:eur|rice|or))?|mod(?:o|erat(?:eur|rice|or))?|support|staff|equipe|team|officiel|official|system|systeme|root|contact|help|aide|carsduel.*)$/;
+
+export function isReservedUsername(value: string): boolean {
+  // « _Admin. » ou « Ad-min1 » : ponctuation et chiffres finaux ignorés.
+  return RESERVED_USERNAME_RE.test(value.toLowerCase().replace(/[_.-]/g, "").replace(/\d+$/, ""));
+}
+
 /** Message d'erreur français, ou `null` si le pseudo est valide. */
 export function validateUsername(value: unknown): string | null {
   const username = String(value ?? "").trim();
   if (!USERNAME_RE.test(username)) {
     return "Pseudo : 3 à 24 caractères (lettres, chiffres, _ . -).";
   }
+  if (isReservedUsername(username)) return "Ce pseudo est réservé.";
   return null;
 }
 

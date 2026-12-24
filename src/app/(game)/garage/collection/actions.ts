@@ -4,7 +4,8 @@ import { requireUser } from "@/lib/auth";
 import { cardImageUrl } from "@/lib/card-images";
 import { withUser } from "@/lib/db";
 import { rpcErrorMessage } from "@/lib/errors";
-import { callRpc, str } from "@/lib/rpc";
+import { allowAction } from "@/lib/action-throttle";
+import { TOO_FAST, callRpc, str } from "@/lib/rpc";
 import type { ActionState, CardTemplate } from "@/lib/types";
 
 export async function claimCollectorChallenge(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -31,6 +32,7 @@ export async function visitCollectorCollection(
   fd: FormData,
 ): Promise<ActionState<VisitedCollection>> {
   const { user } = await requireUser();
+  if (!allowAction(user.id)) return { ok: false, message: TOO_FAST };
   const username = str(fd, "username");
   if (!username) return { ok: false, message: "Indiquez le pseudo du collectionneur." };
 

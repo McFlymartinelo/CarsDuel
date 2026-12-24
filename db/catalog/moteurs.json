@@ -1842,7 +1842,7 @@
     "id": "36fc3822-9efa-4656-ba55-ad978cf7a889",
     "code": "M25C",
     "category": "moteur",
-    "name": "1.9 Turbo Diesel Injecteurs-Pompes Cupra 160",
+    "name": "1.9 Turbo Diesel Injecteurs-Pompes Ibérique 160",
     "description": "1.9 TDI 160 (BPX - Ibiza Cupra)",
     "image_url": null,
     "rarity": "rare",
@@ -6467,33 +6467,6 @@
     "garantie": 4,
     "manufacturers": [
       "bugatti"
-    ]
-  },
-  {
-    "id": "65153d33-19ce-43aa-82e1-5cf55bf02520",
-    "code": "F116",
-    "category": "moteur",
-    "name": "1.6 Turbo Hybrid F1Team",
-    "description": "1.6 Turbo Hybrid (Ferrari F1)",
-    "image_url": null,
-    "rarity": "legendaire",
-    "is_active": true,
-    "drop_weight": 1,
-    "weight_kg": 25,
-    "base_break_risk": 0,
-    "wear_sensitivity": 0.001,
-    "architecture": "6 cylindres",
-    "power_hp": 1555,
-    "gearbox_type": null,
-    "shift_time_ms": null,
-    "tire_type": null,
-    "tire_base_wear": null,
-    "bonus_effect": null,
-    "created_at": "2026-10-29T13:56:27.834Z",
-    "restricted_to_username": "alexmartinelo",
-    "garantie": 2,
-    "manufacturers": [
-      "ferrari"
     ]
   },
   {

@@ -6,6 +6,7 @@ import { Swords, X } from "lucide-react";
 import { TileBody, tileClass } from "@/components/ActionTile";
 import { DuelCinema } from "@/components/DuelCinema";
 import { Modal } from "@/components/Modal";
+import { PlayerSafety } from "@/components/players/PlayerSafety";
 import { buttonClass } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/Toast";
@@ -221,7 +222,8 @@ export function ChallengeList({
                 <p className="font-semibold">Demande de duel par {c.name}</p>
                 <p className="text-xs text-zinc-500">{formatDateTime(c.at)}</p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <PlayerSafety username={c.name} label="Signaler" />
                 <button type="button" onClick={() => { setHideResult(true); setAsk(c.id); }} className="rounded-lg bg-amber-500 px-3 py-1.5 text-sm font-semibold text-black hover:bg-amber-400">
                   Accepter
                 </button>

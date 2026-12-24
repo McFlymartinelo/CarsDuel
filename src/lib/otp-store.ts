@@ -1,5 +1,6 @@
 import type { PoolClient } from "pg";
-import type { OtpPurpose } from "./otp-token";
+import { checkOtp } from "./otp.ts";
+import type { StoredOtpPurpose } from "./otp-token";
 
 /**
  * Persistance des codes OTP (`public.email_otps`), accessible uniquement via
@@ -9,7 +10,7 @@ import type { OtpPurpose } from "./otp-token";
 export interface OtpRow {
   user_id: string;
   email: string;
-  purpose: OtpPurpose;
+  purpose: StoredOtpPurpose;
   code_hash: string;
   expires_at: string;
   attempts: number;
@@ -19,7 +20,7 @@ export interface OtpRow {
 export interface IssueOtpInput {
   userId: string;
   email: string;
-  purpose: OtpPurpose;
+  purpose: StoredOtpPurpose;
   codeHash: string;
   expiresAt: Date;
   createdAt?: Date;
@@ -49,7 +50,7 @@ export async function issueOtp(c: PoolClient, input: IssueOtpInput): Promise<voi
 export async function getOtp(
   c: PoolClient,
   userId: string,
-  purpose: OtpPurpose,
+  purpose: StoredOtpPurpose,
 ): Promise<OtpRow | null> {
   const { rows } = await c.query<OtpRow>(
     `select user_id, email, purpose, code_hash, expires_at, attempts, created_at
@@ -60,14 +61,14 @@ export async function getOtp(
   return rows[0] ?? null;
 }
 
-export async function deleteOtp(c: PoolClient, userId: string, purpose: OtpPurpose): Promise<void> {
+export async function deleteOtp(c: PoolClient, userId: string, purpose: StoredOtpPurpose): Promise<void> {
   await c.query("delete from email_otps where user_id = $1 and purpose = $2", [userId, purpose]);
 }
 
 export async function setOtpAttempts(
   c: PoolClient,
   userId: string,
-  purpose: OtpPurpose,
+  purpose: StoredOtpPurpose,
   attempts: number,
 ): Promise<void> {
   await c.query("update email_otps set attempts = $3 where user_id = $1 and purpose = $2", [
@@ -79,4 +80,25 @@ export async function setOtpAttempts(
 
 export async function purgeExpiredOtps(c: PoolClient): Promise<void> {
   await c.query("delete from email_otps where expires_at < now()");
+}
+
+/**
+ * Vérifie un code et le consomme. Un échec est compté ; au 5e le code disparaît.
+ * Renvoie la ligne validée, ou `null`. À appeler dans une transaction qui valide.
+ */
+export async function consumeOtp(
+  c: PoolClient,
+  userId: string,
+  purpose: StoredOtpPurpose,
+  code: string,
+  pepper: string,
+): Promise<OtpRow | null> {
+  const record = await getOtp(c, userId, purpose);
+  const check = checkOtp(record, code, pepper);
+  if (check.status === "invalid" && !check.deleteCode) {
+    await setOtpAttempts(c, userId, purpose, check.attempts);
+  } else if (check.deleteCode) {
+    await deleteOtp(c, userId, purpose);
+  }
+  return check.status === "ok" ? record : null;
 }

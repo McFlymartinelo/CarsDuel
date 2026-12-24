@@ -14,6 +14,21 @@ export interface OtpChallenge {
   devOtp?: string;
 }
 
+/** Réponse identique que le compte existe ou non. */
+export interface ResetChallenge {
+  otpToken: string;
+  emailMasked: string;
+  devOtp?: string;
+}
+
+/** Changement d'e-mail en attente du code reçu à la nouvelle adresse. */
+export interface EmailChangeData {
+  /** Présent quand un code est attendu ; change à chaque demande. */
+  requestId?: string;
+  emailMasked?: string;
+  devOtp?: string;
+}
+
 export interface OtpResendData {
   otpToken: string;
   emailMasked: string;

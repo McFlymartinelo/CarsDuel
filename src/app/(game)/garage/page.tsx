@@ -40,7 +40,7 @@ const TILES = [
     href: "/garage/collection",
     title: "Le coin du collectionneur",
     text: "Toutes les cartes du jeu et votre progression.",
-    image: "/garage/collectionneur.png",
+    image: "/garage/collectionneur.webp",
     imagePosition: "center" as const,
     icon: Layers,
   },
@@ -136,7 +136,7 @@ export default async function GaragePage({ searchParams }: { searchParams: Promi
       href: "/garage/collection",
       title: "Collection",
       text: "Toutes les cartes du jeu",
-      image: "/garage/collectionneur.png",
+      image: "/garage/collectionneur.webp",
       icon: Layers,
     },
     {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Cog, Disc, Layers, SearchX, Settings2, Ticket, Zap, type LucideIcon } from "lucide-react";
 import { buttonClass } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -11,7 +11,7 @@ import type { CardTemplate, Category, Rarity } from "@/lib/types";
 import { CardView, type TirePerf } from "@/components/CardView";
 import { MobileCollectionFilters } from "@/components/MobileCollectionFilters";
 import { SearchInput } from "@/components/SearchBox";
-import { CatalogViewPanels } from "@/components/CatalogView";
+import { useCatalogView } from "@/components/CatalogView";
 import { FilterRow } from "@/components/FilterRow";
 import { SortRow } from "@/components/SortRow";
 
@@ -29,6 +29,9 @@ const CATEGORY_ICONS: Partial<Record<Category | "tout", LucideIcon>> = { moteur:
 const RARITY_DOT: Record<Rarity, string> = {
   commune: "bg-zinc-400", rare: "bg-blue-400", tres_rare: "bg-cyan-400", epique: "bg-purple-400", legendaire: "bg-amber-400",
 };
+
+/** Nombre de cartes ajoutées à chaque fois : la page complète comptait ~19 000 éléments. */
+const PAGE = 40;
 
 function CollectionRow({ card_templates: template, image, obtained }: Entry) {
   const badge = template.rarity ? RARITY_LABEL[template.rarity]
@@ -97,6 +100,27 @@ export function CollectorCollection({ entries, tirePerfs = [] }: { entries: Entr
     setSearch("");
   };
 
+  // Toute modification des filtres repart du premier paquet.
+  const filterKey = [category, rarity, sort, ownedOnly, search].join("|");
+  const [page, setPage] = useState({ key: filterKey, count: PAGE });
+  const limit = page.key === filterKey ? page.count : PAGE;
+  const visible = shown.slice(0, limit);
+  const more = shown.length - visible.length;
+  const { view } = useCatalogView();
+  const sentinel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = sentinel.current;
+    if (!node || more <= 0) return;
+    const observer = new IntersectionObserver(
+      (entriesSeen) => {
+        if (entriesSeen.some((entry) => entry.isIntersecting)) setPage({ key: filterKey, count: limit + PAGE });
+      },
+      { rootMargin: "800px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [filterKey, limit, more]);
+
   const filtered = Boolean(search || rarity || ownedOnly || category !== "tout" || sort);
 
   return (
@@ -153,17 +177,23 @@ export function CollectorCollection({ entries, tirePerfs = [] }: { entries: Entr
         sorts={sorts.map((key) => ({ key, label: SORT_LABEL[key] }))} resultCount={shown.length}
       />
       <p className="text-xs text-zinc-400">{shown.length} carte{shown.length > 1 ? "s" : ""} affichée{shown.length > 1 ? "s" : ""} sur {entries.length}</p>
-      {shown.length ? <CatalogViewPanels
-        cards={<div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-          {shown.map(({ card_templates: template, obtained, image }) => <div key={template.id} className="relative">
+      {shown.length ? <>
+        {view === "cartes" ? <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+          {visible.map(({ card_templates: template, obtained, image }) => <div key={template.id} className="relative">
             <CardView template={template} image={image} tirePerfs={tirePerfs} />
             {obtained && <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"><span className="-rotate-[14deg] whitespace-nowrap rounded-[3px] border-2 border-emerald-400 bg-black/55 px-3 py-1 font-display text-[clamp(1.1rem,1.9vw,1.6rem)] font-bold uppercase tracking-[0.1em] text-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.5),inset_0_0_10px_rgba(52,211,153,0.25)] [text-shadow:0_0_8px_rgba(52,211,153,0.7)]">Déjà obtenue</span></div>}
           </div>)}
+        </div> : <div className="grid min-w-0 gap-2">
+          {visible.map((entry) => <CollectionRow key={entry.card_templates.id} {...entry} />)}
         </div>}
-        list={<div className="grid min-w-0 gap-2">
-          {shown.map((entry) => <CollectionRow key={entry.card_templates.id} {...entry} />)}
-        </div>}
-      /> : (
+        {more > 0 && (
+          <div ref={sentinel} className="flex justify-center pt-2">
+            <button type="button" onClick={() => setPage({ key: filterKey, count: limit + PAGE })} className={buttonClass({ variant: "ghost", size: "sm" })}>
+              Afficher plus ({more})
+            </button>
+          </div>
+        )}
+      </> : (
         <EmptyState
           icon={filtered ? SearchX : Layers}
           title={filtered ? "Aucun résultat pour ces filtres" : "Collection vide"}

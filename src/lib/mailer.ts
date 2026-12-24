@@ -1,6 +1,6 @@
 import { createTransport, type TransportOptions } from "nodemailer";
 import { OTP_TTL_MS } from "@/lib/otp";
-import type { OtpPurpose } from "@/lib/otp-token";
+import type { StoredOtpPurpose } from "@/lib/otp-token";
 
 /**
  * Envoi des codes OTP par SMTP.
@@ -51,9 +51,9 @@ export function describeSmtpConfig(env: MailEnv = process.env) {
   };
 }
 
-function transportOptions(env: MailEnv): string | TransportOptions {
+function transportOptions(env: MailEnv): TransportOptions {
   const url = env.SMTP_URL?.trim();
-  if (url) return url;
+  if (url) return { url, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 15_000 } as TransportOptions;
   const port = positiveInt(env.SMTP_PORT, 587);
   const user = env.SMTP_USER?.trim();
   const pass = env.SMTP_PASS;
@@ -68,16 +68,21 @@ function transportOptions(env: MailEnv): string | TransportOptions {
   };
 }
 
-function purposeLabel(purpose: OtpPurpose): string {
-  return purpose === "register" ? "Vérification de votre adresse e-mail" : "Connexion à votre compte";
-}
+const PURPOSES: Record<StoredOtpPurpose, { label: string; subject: string }> = {
+  register: { label: "Vérification de votre adresse e-mail", subject: "CarsDuel — vérifiez votre e-mail" },
+  login: { label: "Connexion à votre compte", subject: "CarsDuel — votre code de connexion" },
+  reset: { label: "Réinitialisation de votre mot de passe", subject: "CarsDuel — réinitialisez votre mot de passe" },
+  email_change: { label: "Confirmation de votre nouvelle adresse", subject: "CarsDuel — confirmez votre nouvelle adresse" },
+};
+
+const purposeLabel = (purpose: StoredOtpPurpose) => PURPOSES[purpose].label;
 
 function otpTtlMinutes(): number {
   return Math.max(1, Math.round(OTP_TTL_MS / 60_000));
 }
 
 /** Version texte de secours (pas d'image, pas de HTML requis). */
-export function otpTextBody(code: string, purpose: OtpPurpose): string {
+export function otpTextBody(code: string, purpose: StoredOtpPurpose): string {
   return [
     "CarsDuel",
     "",
@@ -93,7 +98,7 @@ export function otpTextBody(code: string, purpose: OtpPurpose): string {
 }
 
 /** E-mail HTML aux couleurs CarsDuel : fond sombre, accent ambre, aucune image externe. */
-export function otpHtmlBody(code: string, purpose: OtpPurpose): string {
+export function otpHtmlBody(code: string, purpose: StoredOtpPurpose): string {
   const minutes = otpTtlMinutes();
   return `<!doctype html>
 <html lang="fr">
@@ -146,7 +151,7 @@ export function otpHtmlBody(code: string, purpose: OtpPurpose): string {
  * Envoie le code OTP. Le code n'apparaît dans aucun log quand SMTP est
  * configuré, et jamais en production.
  */
-export async function sendOtpEmail(email: string, code: string, purpose: OtpPurpose): Promise<void> {
+export async function sendOtpEmail(email: string, code: string, purpose: StoredOtpPurpose): Promise<void> {
   const env = process.env;
   const isProduction = env.NODE_ENV === "production";
 
@@ -166,7 +171,7 @@ export async function sendOtpEmail(email: string, code: string, purpose: OtpPurp
     await transport.sendMail({
       from: mailFrom(env),
       to: email,
-      subject: purpose === "register" ? "CarsDuel — vérifiez votre e-mail" : "CarsDuel — votre code de connexion",
+      subject: PURPOSES[purpose].subject,
       text: otpTextBody(code, purpose),
       html: otpHtmlBody(code, purpose),
     });
@@ -175,5 +180,28 @@ export async function sendOtpEmail(email: string, code: string, purpose: OtpPurp
     const errorCode = (error as { code?: unknown }).code;
     console.error("[mailer] échec d'envoi du code OTP", typeof errorCode === "string" ? errorCode : "");
     throw new MailerError("Impossible d'envoyer le code de vérification. Réessayez dans un instant.", error);
+  }
+}
+
+/** Prévient l'ancienne adresse d'un changement d'e-mail. Un échec ne bloque jamais l'action. */
+export async function sendEmailChangedNotice(previousEmail: string): Promise<void> {
+  if (!mailerConfigured()) return;
+  try {
+    await createTransport(transportOptions(process.env)).sendMail({
+      from: mailFrom(process.env),
+      to: previousEmail,
+      subject: "CarsDuel — votre adresse e-mail a changé",
+      text: [
+        "CarsDuel",
+        "",
+        "L'adresse e-mail de votre compte vient d'être modifiée. Cette adresse n'y est plus associée.",
+        "Si vous n'êtes pas à l'origine de ce changement, contactez-nous sans attendre.",
+        "",
+        "— L'équipe CarsDuel",
+      ].join("\n"),
+    });
+  } catch (error) {
+    const code = (error as { code?: unknown }).code;
+    console.error("[mailer] avis de changement d'e-mail non envoyé", typeof code === "string" ? code : "");
   }
 }

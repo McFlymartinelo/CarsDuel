@@ -409,7 +409,7 @@ export function AuthPanel(props: Props) {
                       <Gift size={16} aria-hidden="true" />
                       <span>
                         <strong>Kit de départ offert</strong>
-                        <small>1 moteur · 1 boîte · 5 cartes bonus · 1 jeu de pneus</small>
+                        <small>2 moteurs · 2 boîtes · 5 cartes bonus · 5 pneus</small>
                       </span>
                     </div>
                   </>
@@ -417,6 +417,20 @@ export function AuthPanel(props: Props) {
               </ActionForm>
               </div>
 
+              {isLogin && (
+                <p className="auth-switch">
+                  <Link href="/auth/mot-de-passe-oublie">Mot de passe oublié ?</Link>
+                </p>
+              )}
+
+              {!isLogin && (
+                <p className="auth-fineprint">
+                  <span>
+                    En créant ton compte, tu acceptes les <Link href="/conditions" className="underline">conditions d’utilisation</Link> et
+                    la <Link href="/confidentialite" className="underline">politique de confidentialité</Link>.
+                  </span>
+                </p>
+              )}
               {!isLogin && (
                 <p className="auth-fineprint">
                   <ShieldCheck size={12} aria-hidden="true" />
@@ -499,7 +513,7 @@ function SuccessLayer({
         </h2>
         <p className="auth-layer-sub">
           {register
-            ? "Ton kit de départ est prêt : 1 moteur, 1 boîte, 5 cartes bonus."
+            ? "Ton kit de départ est prêt : 2 moteurs, 2 boîtes, 5 cartes bonus et 5 pneus."
             : "Ton garage est prêt. Tu peux reprendre ta saison."}
         </p>
         <button type="button" className="auth-cta" onClick={onContinue} autoFocus>

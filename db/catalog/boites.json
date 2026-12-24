@@ -1402,33 +1402,6 @@
     ]
   },
   {
-    "id": "12c1c525-97b5-42f2-815d-4aeea509be73",
-    "code": "B51",
-    "category": "boite",
-    "name": "Séquentielle 8 Rapports F1Team Éclair",
-    "description": "Boîte séquentielle F1 (Ferrari F1Team)",
-    "image_url": null,
-    "rarity": "legendaire",
-    "is_active": true,
-    "drop_weight": 1,
-    "weight_kg": 12,
-    "base_break_risk": 0,
-    "wear_sensitivity": 0.001,
-    "architecture": null,
-    "power_hp": null,
-    "gearbox_type": "sequentielle",
-    "shift_time_ms": 5,
-    "tire_type": null,
-    "tire_base_wear": null,
-    "bonus_effect": null,
-    "created_at": "2026-10-29T13:56:27.834Z",
-    "restricted_to_username": "alexmartinelo",
-    "garantie": 2,
-    "manufacturers": [
-      "ferrari"
-    ]
-  },
-  {
     "id": "7ee8ed84-bc9a-41e9-9315-40c0754ed19a",
     "code": "BDCT7",
     "category": "boite",

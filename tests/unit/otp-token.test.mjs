@@ -62,7 +62,7 @@ test("JWT OTP : refus d'un mauvais issuer ou audience", () => {
 
 test("JWT OTP : refus d'un mauvais purpose ou otpPurpose", () => {
   const wrongPurpose = forge({ sub: "user", purpose: "session", otpPurpose: "login" });
-  const wrongOtpPurpose = forge({ sub: "user", purpose: "otp", otpPurpose: "reset" });
+  const wrongOtpPurpose = forge({ sub: "user", purpose: "otp", otpPurpose: "email_change" });
   assert.deepEqual(readOtpToken(wrongPurpose), { ok: false, message: OTP_TOKEN_ERROR });
   assert.deepEqual(readOtpToken(wrongOtpPurpose), { ok: false, message: OTP_TOKEN_ERROR });
 });

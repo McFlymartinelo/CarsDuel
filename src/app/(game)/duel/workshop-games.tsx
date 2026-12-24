@@ -791,7 +791,7 @@ function RevGame({ name, onWin }: GameProps) {
     >
       <GameBoard className="h-64">
         <Image
-          src="/workshop/engine-workshop-v2.png"
+          src="/workshop/engine-workshop-v2.webp"
           alt=""
           fill
           sizes="(min-width: 640px) 440px, 90vw"
@@ -1714,7 +1714,7 @@ function ThermostatGame({ name, onWin }: GameProps) {
 /** Les jeux d'origine (paramétrés) sont enveloppés pour exposer le même contrat que les nouveaux. */
 const LEGACY_GAMES = {
   scrub: (props: GameProps) => (
-    <ScrubGame {...props} image="/workshop/engine-workshop-v2.png" spots={ENGINE_SPOTS} unit="tache" />
+    <ScrubGame {...props} image="/workshop/engine-workshop-v2.webp" spots={ENGINE_SPOTS} unit="tache" />
   ),
   valveLap: (props: GameProps) => <TimingGame {...props} target={3} />,
   rings: RingGame,

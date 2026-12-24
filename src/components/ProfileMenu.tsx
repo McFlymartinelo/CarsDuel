@@ -11,11 +11,13 @@ export function ProfileMenu({
   username,
   xpWeek,
   xpMonth,
+  isAdmin,
   signOut,
 }: {
   username: string;
   xpWeek: number;
   xpMonth: number;
+  isAdmin: boolean;
   signOut: () => Promise<void>;
 }) {
   const pathname = usePathname();
@@ -71,6 +73,11 @@ export function ProfileMenu({
         <Link href="/compte" className="mt-3 flex min-h-10 w-full items-center rounded px-2 py-1 text-zinc-300 hover:bg-zinc-800">
           Modifier le profil
         </Link>
+        {isAdmin && (
+          <Link href="/admin" className="flex min-h-10 w-full items-center rounded px-2 py-1 text-amber-300 hover:bg-zinc-800">
+            Administration
+          </Link>
+        )}
 
         <form action={signOut}>
           <button className="min-h-10 w-full rounded px-2 py-1 text-left text-zinc-300 hover:bg-zinc-800">Déconnexion</button>

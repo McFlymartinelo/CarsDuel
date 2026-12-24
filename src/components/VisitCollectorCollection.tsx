@@ -6,6 +6,7 @@ import { visitCollectorCollection } from "@/app/(game)/garage/collection/actions
 import { TileBody, tileClass } from "@/components/ActionTile";
 import { CardView, type TirePerf } from "@/components/CardView";
 import { Modal } from "@/components/Modal";
+import { PlayerSafety } from "@/components/players/PlayerSafety";
 
 function VisitCollectionDialog({ onClose, tirePerfs }: { onClose: () => void; tirePerfs: TirePerf[] }) {
   const [state, formAction, pending] = useActionState(visitCollectorCollection, null);
@@ -37,6 +38,7 @@ function VisitCollectionDialog({ onClose, tirePerfs }: { onClose: () => void; ti
             Collection de <span className="font-semibold text-white">{visited.username}</span> ·{" "}
             {visited.cards.length} carte{visited.cards.length > 1 ? "s" : ""}
           </p>
+          <PlayerSafety username={visited.username} />
           {visited.cards.length ? (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {visited.cards.map(({ card_templates, image }) => (

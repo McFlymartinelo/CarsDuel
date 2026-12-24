@@ -34,6 +34,7 @@ export function Nav({
   scrapCubes,
   xpWeek,
   xpMonth,
+  isAdmin,
   pullsAvailable,
   notifications,
   signOut,
@@ -43,6 +44,7 @@ export function Nav({
   scrapCubes: number;
   xpWeek: number;
   xpMonth: number;
+  isAdmin: boolean;
   pullsAvailable: boolean;
   notifications: NotificationFeed;
   signOut: () => Promise<void>;
@@ -50,7 +52,7 @@ export function Nav({
   const pathname = usePathname();
   const bell = <NotificationBell feed={notifications} />;
 
-  const profileMenu = <ProfileMenu username={username} xpWeek={xpWeek} xpMonth={xpMonth} signOut={signOut} />;
+  const profileMenu = <ProfileMenu username={username} xpWeek={xpWeek} xpMonth={xpMonth} isAdmin={isAdmin} signOut={signOut} />;
 
   return (
     <>

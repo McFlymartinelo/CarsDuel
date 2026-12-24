@@ -19,7 +19,7 @@ export { hashPassword, verifyPassword } from "@/lib/password";
 export { SESSION_COOKIE };
 
 /** Session + profil : une seule lecture (le Nav et les pages partagent ce cache de requête). */
-export type CurrentUser = Profile & { email: string; xp_week: number; xp_month: number };
+export type CurrentUser = Profile & { email: string; xp_week: number; xp_month: number; is_admin: boolean };
 
 /**
  * Crée une session opaque et pose le cookie.
@@ -88,7 +88,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     c.query<CurrentUser>(
       `select u.id, u.email, p.username, p.coins, p.scrap_cubes, p.xp_total, p.last_daily_pull, p.last_weekly_pull,
               coalesce(x.xp_week, 0)::integer as xp_week,
-              coalesce(x.xp_month, 0)::integer as xp_month
+              coalesce(x.xp_month, 0)::integer as xp_month,
+              exists (select 1 from admins a where a.user_id = u.id) as is_admin
          from sessions s
          join users u on u.id = s.user_id
          join profiles p on p.id = u.id
@@ -108,7 +109,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
             and e.created_at >= least(b.week_start, b.month_start)
             and e.created_at < greatest(b.week_end, b.month_end)
          ) x on true
-        where s.token_hash = $1 and s.expires_at > now()`,
+        where s.token_hash = $1 and s.expires_at > now()
+          and not exists (select 1 from suspensions b where b.user_id = u.id and (b.until is null or b.until > now()))`,
       [hashSessionToken(token)],
     ),
   );

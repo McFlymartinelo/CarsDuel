@@ -431,7 +431,7 @@ export interface ConfigChallenge {
   /** Lundi 00:00 UTC suivant, pour le compte à rebours. */
   ends_at: string;
   reward: { coins: number; xp: number };
-  challenge: { slug: string; label: string; riddle: string } | null;
+  challenge: { riddle: string } | null;
   next: { riddle: string } | null;
   found: number;
   total: number;

@@ -3,7 +3,8 @@
 import type { PoolClient } from "pg";
 import { requireUser } from "@/lib/auth";
 import { withUser } from "@/lib/db";
-import { callRpc, invalidate, optStr, str } from "@/lib/rpc";
+import { allowAction } from "@/lib/action-throttle";
+import { TOO_FAST, callRpc, invalidate, optStr, str } from "@/lib/rpc";
 import { rpcErrorMessage } from "@/lib/errors";
 import { toDrawn } from "@/lib/reveal";
 import {
@@ -181,6 +182,7 @@ export async function extendWarranty(_prev: ActionState, fd: FormData): Promise<
 // Les decks sont écrits directement (RLS « propriétaire » + trigger validate_deck) : aucune logique de jeu ici.
 async function deckWrite(fn: (c: PoolClient, userId: string) => Promise<void>, okMessage?: string, paths: string[] = ["/garage"]): Promise<ActionState> {
   const { user } = await requireUser();
+  if (!allowAction(user.id)) return { ok: false, message: TOO_FAST };
   try {
     await withUser(user.id, (c) => fn(c, user.id));
   } catch (e) {

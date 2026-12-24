@@ -2,11 +2,11 @@
 
 Tu travailles dans le dépôt **CarsDuel** (Next.js 16, React 19, Tailwind v4, TypeScript, PostgreSQL).
 Objectif : dans la **Boutique** et le **Marché**, afficher pour chaque pièce son écart avec la configuration
-équipée, exactement comme la maquette `public/mockups/comparateur-achat.html`
-(styles dans `public/mockups/comparateur-achat.css`).
+équipée, exactement comme la maquette `tools/mockups/comparateur-achat.html`
+(styles dans `tools/mockups/comparateur-achat.css`).
 
 Contraintes absolues :
-- **Ne modifie pas** les fichiers de maquette (`public/mockups/*`).
+- **Ne modifie pas** les fichiers de maquette (`tools/mockups/*`).
 - **Aucune migration, aucune dépendance npm, aucun appel réseau supplémentaire côté client.**
 - La comparaison est calculée **côté serveur**, avec le deck déjà chargé par la page.
 - Tout le texte est en français, virgule décimale, signe moins `−` (U+2212), unités `ch`, `kg`, `ms`, `%`, `pts`.
@@ -15,9 +15,9 @@ Contraintes absolues :
 
 ## 0. À lire avant d'écrire du code
 
-1. `public/mockups/comparateur-achat.html` + `.css` : référence visuelle officielle (3 écrans :
+1. `tools/mockups/comparateur-achat.html` + `.css` : référence visuelle officielle (3 écrans :
    détail carte boutique, vue liste, annonce marché).
-   URL : `http://localhost:3000/mockups/comparateur-achat.html`.
+   URL : `tools/mockups/comparateur-achat.html`.
 2. `src/lib/game.ts` : `scoreMeca`, `currentBreakRisk`, `tireModifier`, `tireMalus`.
 3. `src/lib/types.ts` : `CardTemplate`, `UserCard`, `UserDeck`, `Weather`.
 4. `src/lib/queries.ts` : `CARD_SELECT` (l.36), `qDecks` (l.69), `loadMarketplacePage` (l.306),
@@ -376,7 +376,7 @@ Puis vérification visuelle :
 - `/shop` : barre de référence + bloc de comparaison sous les stats, puis basculer en vue liste (`?vue=liste`)
   pour vérifier les pastilles.
 - `/marketplace` : barre + bloc sur les annonces des autres joueurs, avec le risque réel de l'occasion.
-- Comparer côte à côte avec `public/mockups/comparateur-achat.html` (espacements, tailles, couleurs).
+- Comparer côte à côte avec `tools/mockups/comparateur-achat.html` (espacements, tailles, couleurs).
 - Recharger la page après avoir désactivé l'interrupteur : l'état doit être conservé.
 
 ## 10. Critères d'acceptation
@@ -389,4 +389,4 @@ Puis vérification visuelle :
 - [ ] Aucune comparaison pour les bonus, les pièces identiques ou l'absence de deck.
 - [ ] Aucune requête client, migration ou dépendance ajoutée ; calcul serveur uniquement.
 - [ ] `typecheck`, `eslint` et les tests unitaires passent.
-- [ ] Aucun fichier de `public/mockups/` modifié.
+- [ ] Aucun fichier de `tools/mockups/` modifié.

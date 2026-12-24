@@ -8,7 +8,8 @@ insert into public.card_templates as t (
   code, category, name, description, image_url, rarity, is_active, drop_weight, weight_kg,
   base_break_risk, wear_sensitivity, architecture, power_hp, gearbox_type, shift_time_ms,
   restricted_to_username, garantie, manufacturers)
-select p.code, p.category::public.card_category, p.name, p.description, p.image_url,
+select p.code, p.category::public.card_category, p.name, null, -- la description cite le modèle réel : jamais en base
+       p.image_url,
        p.rarity::public.card_rarity, p.is_active, p.drop_weight, p.weight_kg,
        p.base_break_risk, p.wear_sensitivity, p.architecture, p.power_hp,
        p.gearbox_type::public.gearbox_type, p.shift_time_ms,

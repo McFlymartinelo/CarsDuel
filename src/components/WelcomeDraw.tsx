@@ -58,7 +58,7 @@ export function WelcomeDraw({ cards, username }: { cards: DrawnCard[]; username:
         >
           Réaliser mon tirage de bienvenue
         </button>
-        <p className="text-xs text-zinc-500">Vous pourrez ensuite composer votre configuration dans le garage.</p>
+        <p className="text-xs text-zinc-500">Une première configuration est déjà montée : vous pouvez rouler tout de suite, ou la modifier dans le garage.</p>
       </div>
     </div>
   );

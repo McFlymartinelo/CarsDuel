@@ -1,13 +1,14 @@
 "use server";
 
-import { headers } from "next/headers";
+import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import type { PoolClient } from "pg";
 import { withAdmin } from "@/lib/db";
-import { resolveClientIp } from "@/lib/client-ip";
 import { createSession, destroySession } from "@/lib/session";
 import { fakePasswordHash, hashPassword, verifyPassword } from "@/lib/password";
 import { authLimits } from "@/lib/auth-limits";
+import { clientIp, reserveOtpSend, suspensionNotice } from "@/lib/auth-guard";
 import {
   clearAuthAttempts,
   countAuthAttempts,
@@ -15,7 +16,6 @@ import {
   recordAuthAttempt,
 } from "@/lib/auth-attempts";
 import {
-  checkOtp,
   generateOtpCode,
   hashOtpCode,
   isOtpCodeFormat,
@@ -25,24 +25,20 @@ import {
   resolveOtpPepper,
   resendCooldownRemaining,
 } from "@/lib/otp";
-import { deleteOtp, getOtp, issueOtp, purgeExpiredOtps, setOtpAttempts } from "@/lib/otp-store";
+import { consumeOtp, getOtp, issueOtp, purgeExpiredOtps } from "@/lib/otp-store";
 import { OTP_TOKEN_ERROR, readOtpToken, signOtpToken } from "@/lib/otp-token";
-import { MailerError, sendOtpEmail } from "@/lib/mailer";
+import { MailerError, mailerConfigured, sendOtpEmail } from "@/lib/mailer";
 import { normalizeEmail, validateEmail, validatePassword, validateUsername } from "@/lib/validation";
 import type { ActionState } from "@/lib/types";
-import type { OtpChallenge, OtpFlow, OtpPurpose, OtpResendData, OtpVerifyData, CredentialsData } from "@/lib/auth-types";
+import type { OtpChallenge, OtpFlow, OtpPurpose, OtpResendData, OtpVerifyData, CredentialsData, ResetChallenge } from "@/lib/auth-types";
 
 const BLOCKED = "Trop de tentatives, réessayez plus tard.";
-const SIGNUP_GENERIC = "Impossible de créer le compte avec ces informations.";
+const SIGNUP_GENERIC =
+  "Impossible de créer le compte avec ces informations. Déjà inscrit ? Connectez-vous ou réinitialisez votre mot de passe.";
+const UNAVAILABLE = "La vérification est indisponible. Réessayez plus tard.";
 const BAD_CREDENTIALS = "Email ou mot de passe incorrect.";
 const UNVERIFIED_EMAIL = "Votre adresse e-mail n'est pas encore vérifiée. Reprenez l'inscription pour recevoir un nouveau code.";
 const INVALID_OTP = "Code incorrect ou expiré. Demandez un nouveau code.";
-
-/** IP client fiable selon TRUSTED_PROXY_COUNT (cf. src/lib/client-ip.ts), sinon "unknown". */
-async function clientIp(): Promise<string> {
-  const fwd = (await headers()).get("x-forwarded-for");
-  return resolveClientIp(fwd, process.env.TRUSTED_PROXY_COUNT);
-}
 
 function mailErrorMessage(error: unknown): string {
   if (error instanceof MailerError) return error.userMessage;
@@ -88,15 +84,7 @@ async function issueChallenge(
 ): Promise<ActionState<OtpChallenge>> {
   const limits = authLimits();
 
-  const limited = await withAdmin(async (c) => {
-    await maybePurgeAuthAttempts(c);
-    if (await countAuthAttempts(c, "otp_send_ip", ip, limits.otpWindow) >= limits.otpSendIp) {
-      return true;
-    }
-    await recordAuthAttempt(c, "otp_send_ip", ip);
-    return false;
-  });
-  if (limited) return { ok: false, message: BLOCKED };
+  if (!(await withAdmin((c) => reserveOtpSend(c, ip, email)))) return { ok: false, message: BLOCKED };
 
   const code = generateOtpCode();
   const now = new Date();
@@ -160,12 +148,16 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
   const ip = await clientIp();
   const limits = authLimits();
 
+  const pairKey = `${email}|${ip}`;
+
   const allowed = await withAdmin(async (c) => {
     await maybePurgeAuthAttempts(c);
     if (await countAuthAttempts(c, "login_ip", ip, limits.loginWindow) >= limits.loginIp) return false;
     await recordAuthAttempt(c, "login_ip", ip);
-    const emailFails = await countAuthAttempts(c, "login_fail_email", email, limits.loginWindow);
-    return emailFails < limits.loginFailEmail;
+    // 5 échecs bloquent le couple e-mail + IP ; le plafond par e-mail seul est haut
+    // pour qu'un tiers ne puisse pas fermer la porte au vrai joueur.
+    if (await countAuthAttempts(c, "login_fail_pair", pairKey, limits.loginWindow) >= limits.loginFailPair) return false;
+    return await countAuthAttempts(c, "login_fail_email", email, limits.loginWindow) < limits.loginFailEmail;
   });
   if (!allowed) return { ok: false, message: BLOCKED };
 
@@ -189,11 +181,17 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
   // Même message et même coût scrypt que l'e-mail existe ou non.
   const ok = await verifyPassword(password, user?.password_hash ?? fakePasswordHash());
   if (!user || !ok) {
-    await withAdmin((c) => recordAuthAttempt(c, "login_fail_email", email));
+    await withAdmin(async (c) => {
+      await recordAuthAttempt(c, "login_fail_pair", pairKey);
+      await recordAuthAttempt(c, "login_fail_email", email);
+    });
     return { ok: false, message: BAD_CREDENTIALS };
   }
 
-  await withAdmin((c) => clearAuthAttempts(c, "login_fail_email", email));
+  await withAdmin(async (c) => {
+    await clearAuthAttempts(c, "login_fail_pair", pairKey);
+    await clearAuthAttempts(c, "login_fail_email", email);
+  });
 
   // L'OTP sert uniquement à confirmer l'adresse lors de l'inscription.
   // Les anciens comptes non vérifiés peuvent reprendre le parcours d'inscription
@@ -203,6 +201,9 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
     // Pause d'inscription : rendre le compte actif comme avant.
     await activateAccount(user.id);
   }
+
+  const suspended = await suspensionNotice(user.id);
+  if (suspended) return { ok: false, message: suspended };
 
   await createSession(user.id);
   return {
@@ -256,7 +257,10 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
       }
       return issueChallenge(existing.id, existing.email, "register", ip);
     }
-    return { ok: false, message: SIGNUP_GENERIC };
+    if (existing.email_verified) return { ok: false, message: SIGNUP_GENERIC };
+    // Adresse jamais confirmée, autre mot de passe : l'inscription repart de zéro
+    // sous un nouvel identifiant (voir plus bas). Un code déjà envoyé ne peut donc
+    // pas valider un compte dont quelqu'un d'autre connaît le mot de passe.
   }
 
   // Le pseudo n'est vérifié que pour une création réelle : une reprise de
@@ -268,6 +272,9 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   let userId: string;
   try {
     userId = await withAdmin(async (c: PoolClient) => {
+      if (existing) {
+        await c.query("delete from users where id = $1 and email_verified = false", [existing.id]);
+      }
       const { rows } = await c.query<{ id: string }>(
         `insert into users (email, password_hash, email_verified)
          values ($1, $2, $3) returning id`,
@@ -287,24 +294,7 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
       return { ok: false, message: "Ce pseudo est déjà pris." };
     }
     if (err.code === "23505" && err.constraint?.includes("email")) {
-      // Course entre deux inscriptions : on tente de reprendre le compte non vérifié.
-      const raced = (
-        await withAdmin((c) =>
-          c.query<{ id: string; email: string; password_hash: string; email_verified: boolean }>(
-            `select id, email, password_hash, email_verified
-               from users where lower(email) = lower($1) limit 1`,
-            [email],
-          ),
-        )
-      ).rows[0];
-      if (raced && !raced.email_verified && (await verifyPassword(password, raced.password_hash))) {
-        if (!otpOn) {
-          await activateAccount(raced.id);
-          await createSession(raced.id);
-          return { ok: true, data: { redirectTo: "/garage?bienvenue=1" } };
-        }
-        return issueChallenge(raced.id, raced.email, "register", ip);
-      }
+      // Deux inscriptions simultanées : une seule passe, l'autre peut réessayer.
       return { ok: false, message: SIGNUP_GENERIC };
     }
     if (err.code !== "23505") console.error("[signUp]", err.message ?? "", err.code ?? "", err.stack ?? "");
@@ -324,6 +314,9 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
 export async function resendOtp(otpToken: string): Promise<ActionState<OtpResendData>> {
   const parsed = readOtpToken(otpToken);
   if (!parsed.ok) return { ok: false, message: parsed.message };
+  const purpose = parsed.otpPurpose;
+  // La réinitialisation a son propre parcours, qui ne révèle pas si le compte existe.
+  if (purpose === "reset") return { ok: false, message: OTP_TOKEN_ERROR };
 
   const ip = await clientIp();
   const limits = authLimits();
@@ -347,7 +340,7 @@ export async function resendOtp(otpToken: string): Promise<ActionState<OtpResend
           retryAfter,
           otpToken,
           emailMasked: maskEmail(user.email),
-          purpose: parsed.otpPurpose,
+          purpose,
         },
       };
     }
@@ -369,11 +362,7 @@ export async function resendOtp(otpToken: string): Promise<ActionState<OtpResend
   const codeHash = hashOtpCode(code, pepper);
 
   const limited = await withAdmin(async (c) => {
-    await maybePurgeAuthAttempts(c);
-    if (await countAuthAttempts(c, "otp_send_ip", ip, limits.otpWindow) >= limits.otpSendIp) {
-      return true;
-    }
-    await recordAuthAttempt(c, "otp_send_ip", ip);
+    if (!(await reserveOtpSend(c, ip, user.email))) return true;
     await issueOtp(c, {
       userId: parsed.userId,
       email: user.email,
@@ -401,7 +390,7 @@ export async function resendOtp(otpToken: string): Promise<ActionState<OtpResend
     data: {
       otpToken: nextToken,
       emailMasked: maskEmail(user.email),
-      purpose: parsed.otpPurpose,
+      purpose,
       retryAfter: retryAfterSeconds(limits.otpResendMs),
       devOtp: optionalDevOtp(code),
     },
@@ -426,7 +415,7 @@ export async function verifyOtp(
 
   const parsed = readOtpToken(otpToken);
   if (!parsed.ok) return { ok: false, message: parsed.message };
-  if (flow === "register" && parsed.otpPurpose !== "register") {
+  if (parsed.otpPurpose === "reset" || (flow === "register" && parsed.otpPurpose !== "register")) {
     return { ok: false, message: OTP_TOKEN_ERROR };
   }
 
@@ -456,30 +445,141 @@ export async function verifyOtp(
   }
 
   const verified = await withAdmin(async (c) => {
-    const record = await getOtp(c, parsed.userId, parsed.otpPurpose);
-    const check = checkOtp(record, normalized, pepper);
-
-    if (check.status !== "ok") {
-      if (check.deleteCode) {
-        await deleteOtp(c, parsed.userId, parsed.otpPurpose);
-      } else if (check.status === "invalid") {
-        await setOtpAttempts(c, parsed.userId, parsed.otpPurpose, check.attempts);
-      }
-      return false;
-    }
-
-    await deleteOtp(c, parsed.userId, parsed.otpPurpose);
+    if (!(await consumeOtp(c, parsed.userId, parsed.otpPurpose, normalized, pepper))) return false;
     await markVerified(c, parsed.userId);
     return true;
   });
 
   if (!verified) return { ok: false, message: INVALID_OTP };
 
+  const suspended = await suspensionNotice(parsed.userId);
+  if (suspended) return { ok: false, message: suspended };
+
   await createSession(parsed.userId);
 
   // Redirection interne fixe, choisie côté serveur.
   const redirectTo = flow === "register" ? "/garage?bienvenue=1" : "/garage";
   return { ok: true, data: { redirectTo } };
+}
+
+/**
+ * Mot de passe oublié, étape 1. La réponse est la même que l'adresse soit connue
+ * ou non ; l'écriture et l'envoi partent après la réponse pour ne rien trahir
+ * par le temps de calcul.
+ */
+export async function requestPasswordReset(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState<ResetChallenge>> {
+  const email = normalizeEmail(formData.get("email"));
+  const emailError = validateEmail(email);
+  if (emailError) return { ok: false, message: emailError };
+  if (process.env.NODE_ENV === "production" && !mailerConfigured()) return { ok: false, message: UNAVAILABLE };
+
+  const ip = await clientIp();
+  const limits = authLimits();
+  if (!(await withAdmin((c) => reserveOtpSend(c, ip, email)))) return { ok: false, message: BLOCKED };
+
+  const user = (
+    await withAdmin((c) =>
+      c.query<{ id: string; email: string }>("select id, email from users where lower(email) = $1 limit 1", [email]),
+    )
+  ).rows[0];
+
+  const code = generateOtpCode();
+  let otpToken: string;
+  let codeHash: string;
+  try {
+    otpToken = signOtpToken(user?.id ?? randomUUID(), "reset");
+    codeHash = hashOtpCode(code, resolveOtpPepper());
+  } catch (error) {
+    console.error("[auth] configuration OTP invalide", error instanceof Error ? error.message : "");
+    return { ok: false, message: UNAVAILABLE };
+  }
+
+  if (user) {
+    const now = new Date();
+    after(async () => {
+      try {
+        await withAdmin((c) =>
+          issueOtp(c, {
+            userId: user.id,
+            email: user.email,
+            purpose: "reset",
+            codeHash,
+            expiresAt: new Date(now.getTime() + limits.otpTtlMs),
+            createdAt: now,
+          }),
+        );
+        await sendOtpEmail(user.email, code, "reset");
+      } catch (error) {
+        console.error("[auth] réinitialisation non envoyée", error instanceof Error ? error.message : "");
+      }
+    });
+  }
+
+  return {
+    ok: true,
+    data: { otpToken, emailMasked: maskEmail(email), devOtp: user ? optionalDevOtp(code) : undefined },
+  };
+}
+
+/**
+ * Mot de passe oublié, étape 2 : le code prouve la possession de l'adresse.
+ * Toutes les sessions existantes sont fermées, puis une nouvelle est ouverte.
+ */
+export async function resetPassword(_prev: ActionState, formData: FormData): Promise<ActionState<OtpVerifyData>> {
+  const parsed = readOtpToken(String(formData.get("otp_token") ?? ""));
+  if (!parsed.ok || parsed.otpPurpose !== "reset") {
+    return { ok: false, message: "Demande expirée : recommencez depuis le début." };
+  }
+  const code = String(formData.get("code") ?? "").replace(/\D/g, "");
+  if (!isOtpCodeFormat(code)) return { ok: false, message: "Saisissez les 6 chiffres du code." };
+  const password = String(formData.get("password") ?? "");
+  const passwordError = validatePassword(password);
+  if (passwordError) return { ok: false, message: passwordError };
+
+  const ip = await clientIp();
+  const limits = authLimits();
+  const allowed = await withAdmin(async (c) => {
+    if (await countAuthAttempts(c, "otp_verify_ip", ip, limits.otpWindow) >= limits.otpVerifyIp) return false;
+    await recordAuthAttempt(c, "otp_verify_ip", ip);
+    return true;
+  });
+  if (!allowed) return { ok: false, message: BLOCKED };
+
+  let pepper: string;
+  try {
+    pepper = resolveOtpPepper();
+  } catch (error) {
+    console.error("[auth] pepper OTP indisponible", error instanceof Error ? error.message : "");
+    return { ok: false, message: UNAVAILABLE };
+  }
+
+  const hash = await hashPassword(password);
+  const result = await withAdmin(async (c) => {
+    if (!(await consumeOtp(c, parsed.userId, "reset", code, pepper))) return null;
+    const { rows } = await c.query<{ email: string; email_verified: boolean }>(
+      "select email, email_verified from users where id = $1",
+      [parsed.userId],
+    );
+    if (!rows[0]) return null;
+    await c.query("update users set password_hash = $1 where id = $2", [hash, parsed.userId]);
+    await c.query("delete from sessions where user_id = $1", [parsed.userId]);
+    await markVerified(c, parsed.userId);
+    await c.query(
+      "delete from auth_attempts where (kind = 'login_fail_email' and key = $1) or (kind = 'login_fail_pair' and key = $1 || '|' || $2)",
+      [rows[0].email.toLowerCase(), ip],
+    );
+    return { firstTime: !rows[0].email_verified };
+  });
+  if (!result) return { ok: false, message: INVALID_OTP };
+
+  const suspended = await suspensionNotice(parsed.userId);
+  if (suspended) return { ok: false, message: suspended };
+
+  await createSession(parsed.userId);
+  return { ok: true, data: { redirectTo: result.firstTime ? "/garage?bienvenue=1" : "/garage" } };
 }
 
 export async function signOut() {

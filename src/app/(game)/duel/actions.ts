@@ -2,7 +2,8 @@
 
 import { requireUser } from "@/lib/auth";
 import { withUser } from "@/lib/db";
-import { callRpc, invalidate, str } from "@/lib/rpc";
+import { allowAction } from "@/lib/action-throttle";
+import { TOO_FAST, callRpc, invalidate, str } from "@/lib/rpc";
 import { rpcErrorMessage } from "@/lib/errors";
 import { weatherEffects } from "@/lib/format";
 import { scoreMecaRaw, tireMalus, tireModifier } from "@/lib/game";
@@ -164,6 +165,7 @@ export async function launchDuel(_prev: ActionState<DuelReport>, fd: FormData): 
     return { ok: false, message: "Votre configuration n'est plus disponible. Équipez un moteur, une boîte et des pneus avant de rejouer." };
   }
   const { user } = await requireUser();
+  if (!allowAction(user.id)) return { ok: false, message: TOO_FAST };
   const { rows: configs } = await withUser(user.id, (c) =>
     c.query<{ engine_destroyed: boolean; gearbox_destroyed: boolean; tire_destroyed: boolean }>(
       `select ce.is_destroyed as engine_destroyed,
@@ -293,6 +295,7 @@ export async function launchClm(_prev: ActionState<ClmReport>, fd: FormData): Pr
     return { ok: false, message: "Votre configuration n'est plus disponible. Équipez un moteur, une boîte et des pneus avant de relancer." };
   }
   const { user } = await requireUser();
+  if (!allowAction(user.id)) return { ok: false, message: TOO_FAST };
   const { rows: configs } = await withUser(user.id, (c) =>
     c.query<{
       engine_missing: boolean;
@@ -418,6 +421,7 @@ export async function launchDyno(_prev: ActionState<DynoReport>, fd: FormData): 
     return { ok: false, message: "Votre configuration n'est plus disponible. Équipez un moteur, une boîte et des pneus avant de lancer le banc." };
   }
   const { user } = await requireUser();
+  if (!allowAction(user.id)) return { ok: false, message: TOO_FAST };
   const { rows: configs } = await withUser(user.id, (c) =>
     c.query<{
       engine_missing: boolean;
