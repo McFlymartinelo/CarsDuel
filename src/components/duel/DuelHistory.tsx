@@ -7,6 +7,12 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { DUEL_PAGE_SIZE, loadDuelHistory } from "@/lib/queries";
 import { WEATHER_LABEL, formatDateTime } from "@/lib/format";
 
+const OUTCOME = {
+  won: { label: "Victoire", badge: "bg-emerald-500/10 text-emerald-300", border: "border-l-emerald-400" },
+  lost: { label: "Défaite", badge: "bg-red-500/10 text-red-300", border: "border-l-red-500" },
+  draw: { label: "Match nul", badge: "bg-zinc-500/15 text-zinc-300", border: "border-l-zinc-400" },
+};
+
 /**
  * Historique des duels de la page Jouer.
  *
@@ -53,21 +59,21 @@ export async function DuelHistory({ userId, page, slot }: { userId: string; page
           <div className="space-y-2 md:hidden">
             {history.map((x) => {
               const attacker = x.attacker_id === userId;
-              const won = attacker ? x.result === "attacker_win" : x.result === "defender_win";
+              const outcome = OUTCOME[x.result === "draw" ? "draw" : (x.result === "attacker_win") === attacker ? "won" : "lost"];
               const coins = attacker ? x.attacker_coins : x.defender_coins;
               const xp = attacker ? x.attacker_xp : x.defender_xp;
               return (
                 <div
                   key={x.id}
-                  className={`rounded-xl border border-line border-l-2 bg-panel p-3 ${won ? "border-l-emerald-400" : "border-l-red-500"}`}
+                  className={`rounded-xl border border-line border-l-2 bg-panel p-3 ${outcome.border}`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className={`rounded-md px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-wide ${
-                        won ? "bg-emerald-500/10 text-emerald-300" : "bg-red-500/10 text-red-300"
+                        outcome.badge
                       }`}
                     >
-                      {won ? "Victoire" : "Défaite"}
+                      {outcome.label}
                     </span>
                     <span className="text-[11px] text-zinc-500">{formatDateTime(x.created_at)}</span>
                   </div>
@@ -106,7 +112,7 @@ export async function DuelHistory({ userId, page, slot }: { userId: string; page
               <tbody className="divide-y divide-line">
                 {history.map((x) => {
                   const attacker = x.attacker_id === userId;
-                  const won = attacker ? x.result === "attacker_win" : x.result === "defender_win";
+                  const outcome = OUTCOME[x.result === "draw" ? "draw" : (x.result === "attacker_win") === attacker ? "won" : "lost"];
                   const coins = attacker ? x.attacker_coins : x.defender_coins;
                   const xp = attacker ? x.attacker_xp : x.defender_xp;
                   return (
@@ -118,10 +124,10 @@ export async function DuelHistory({ userId, page, slot }: { userId: string; page
                       <td className="px-3 py-2">
                         <span
                           className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${
-                            won ? "bg-emerald-500/10 text-emerald-300" : "bg-red-500/10 text-red-300"
+                            outcome.badge
                           }`}
                         >
-                          {won ? "Victoire" : "Défaite"}
+                          {outcome.label}
                         </span>
                       </td>
                       <td className="px-3 py-2">

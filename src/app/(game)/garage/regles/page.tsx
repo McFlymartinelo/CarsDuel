@@ -209,7 +209,7 @@ export default function RulesPage() {
           items={[
             <>{b("Attribution de la victoire :")} le joueur avec le plus haut SP remporte le duel.</>,
             <>
-              {b("Égalité parfaite :")} en mode « Affronter au hasard », l&apos;avantage revient au joueur Passif. En mode « Organiser un duel », l&apos;égalité débouche sur un match nul.
+              {b("Égalité parfaite :")} en mode « Affronter au hasard », l&apos;avantage revient au joueur Passif. En mode « Organiser un duel », l&apos;égalité débouche sur un match nul : chaque pilote reçoit {b("5 pièces et 5 XP")}.
             </>,
           ]}
         />
@@ -297,6 +297,11 @@ export default function RulesPage() {
         <P>
           <i>Au-delà des 5 premiers duels subis par jour en mode passif, les courses s&apos;inscrivent dans l&apos;historique sans attribuer de pièces ni d&apos;XP.</i>
         </P>
+        <P>
+          {b("Duels organisés :")} les gains sont limités à {b("5 duels par jour avec un même pilote")} et {b("20 au total")}
+          {" "}(réinitialisation à minuit, heure de Paris). Au-delà, le duel se court avec usure et casse, mais sans pièces ni XP.
+          Si la configuration du demandeur est incomplète au moment d&apos;accepter, le duel est annulé et ne rapporte rien.
+        </P>
 
         <H3>Les tirages gratuits</H3>
         <List
@@ -329,6 +334,7 @@ export default function RulesPage() {
             ["Moteur", "Poids réel (kg)"],
             ["Boîte de vitesses", "Poids réel (kg)"],
             ["Pneus", "4 kg par carte"],
+            ["Moteur ou boîte reconditionnés à l'atelier", "0 kg"],
           ]}
         />
         <P>Le poids total de la benne détermine le nombre de cubes produits :</P>
@@ -505,7 +511,7 @@ export default function RulesPage() {
         <P>
           Depuis la page {b("Jouer")}, l&apos;atelier de reconditionnement propose des parcours de mini-jeux pour
           dépanner un garage à court de pièces. Aucune pièce, aucun cube ni aucune garantie n&apos;est consommé : les
-          parcours sont {b("gratuits et illimités")}.
+          parcours sont {b("gratuits et illimités")}, et une pièce de secours peut être gagnée {b("une fois par jour et par catégorie")}.
         </P>
         <Table
           head={["Parcours", "Étapes tirées au sort", "Récompense de secours"]}
@@ -551,6 +557,9 @@ export default function RulesPage() {
               cartes détruites) ; pour les pneus, un train compte tant qu&apos;il lui reste au moins 1 % de gomme.
             </>,
             <>
+              Une seule récompense par catégorie et {b("par jour")} (réinitialisation à minuit, heure de Paris).
+            </>,
+            <>
               Sinon le parcours se termine sans récompense : la vignette passe en {b("« Jeu libre »")} et reste jouable
               pour le plaisir.
             </>,
@@ -560,7 +569,7 @@ export default function RulesPage() {
             </>,
             <>
               Une pièce reconditionnée s&apos;équipe, s&apos;use et casse comme les autres, puis peut être vendue sur la
-              Marketplace ou déposée au centre de recyclage.
+              Marketplace ou déposée au centre de recyclage. Un moteur ou une boîte reconditionnés y pèsent {b("0 kg")} : ils ne donnent aucun cube.
             </>,
           ]}
         />

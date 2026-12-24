@@ -99,9 +99,10 @@ export function isRecyclableCategory(category: Category): category is Recyclable
   return category === "moteur" || category === "boite" || category === "pneus";
 }
 
-/** Poids d'une carte dans la benne : poids réel (moteur/boîte) ou 4 kg (pneus). */
-export function recycleCardWeight(t: Pick<CardTemplate, "category" | "weight_kg">): number {
+/** Poids d'une carte dans la benne : poids réel (moteur/boîte), 0 si reconditionnée à l'atelier, 4 kg (pneus). */
+export function recycleCardWeight(t: Pick<CardTemplate, "category" | "weight_kg">, source?: string): number {
   if (t.category === "pneus") return RECYCLE_TIRE_WEIGHT_KG;
+  if (source === "reconditioned") return 0;
   if (t.category === "moteur" || t.category === "boite") return Number(t.weight_kg ?? 0);
   return 0;
 }
@@ -113,8 +114,8 @@ export interface RecycleBinSummary {
 }
 
 /** Résumé de la benne. Même formule que public.recycle_bin_process : floor(poids / 10). */
-export function recycleBinSummary(cards: Pick<UserCard, "card_templates">[]): RecycleBinSummary {
-  const weightKg = cards.reduce((total, card) => total + recycleCardWeight(card.card_templates), 0);
+export function recycleBinSummary(cards: Pick<UserCard, "card_templates" | "source">[]): RecycleBinSummary {
+  const weightKg = cards.reduce((total, card) => total + recycleCardWeight(card.card_templates, card.source), 0);
   // Les poids PostgreSQL sont des numeric(7,2) : on arrondit au centième pour éviter
   // qu'un artefact flottant (ex. 20.000000000004) ne fasse perdre un cube.
   const rounded = Math.round(weightKg * 100) / 100;

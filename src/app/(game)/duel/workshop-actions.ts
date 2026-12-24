@@ -1,18 +1,37 @@
 "use server";
 
+import { allowAction } from "@/lib/action-throttle";
 import { requireUser } from "@/lib/auth";
 import { withUser } from "@/lib/db";
-import { invalidate } from "@/lib/rpc";
+import { TOO_FAST, invalidate } from "@/lib/rpc";
 import { rpcErrorMessage } from "@/lib/errors";
 import type { DrawnCard } from "@/lib/types";
 
-export async function claimReconditionedPart(category: "moteur" | "boite" | "pneus") {
+type WorkshopCategory = "moteur" | "boite" | "pneus";
+
+/** Ouvre un parcours côté serveur : son identifiant est exigé pour la récompense. */
+export async function startReconditioning(category: WorkshopCategory) {
   const { user } = await requireUser();
+  if (!allowAction(user.id)) return { ok: false as const, message: TOO_FAST };
+  try {
+    const { rows } = await withUser(user.id, (c) => c.query<{ r: string }>(
+      "select public.start_reconditioning($1::uuid, $2::public.card_category) as r",
+      [user.id, category],
+    ));
+    return { ok: true as const, runId: rows[0].r };
+  } catch (error) {
+    return { ok: false as const, message: rpcErrorMessage(error) };
+  }
+}
+
+export async function claimReconditionedPart(category: WorkshopCategory, runId: string) {
+  const { user } = await requireUser();
+  if (!allowAction(user.id)) return { ok: false as const, message: TOO_FAST };
   try {
     const draw = await withUser(user.id, async (c) => {
       const { rows } = await c.query<{ r: { template_id: string } }>(
-        "select public.claim_reconditioned_part($1::uuid, $2::public.card_category) as r",
-        [user.id, category],
+        "select public.claim_reconditioned_part($1::uuid, $2::public.card_category, $3::uuid) as r",
+        [user.id, category, runId],
       );
       if (category === "pneus") return undefined;
       const { rows: templates } = await c.query<{
@@ -28,9 +47,9 @@ export async function claimReconditionedPart(category: "moteur" | "boite" | "pne
     invalidate(["/", "/duel", "/garage", "/garage/inventaire"]);
     return { ok: true as const, rewarded: true as const, draw };
   } catch (error) {
-    if (error instanceof Error && error.message.includes("reconditioning_not_needed")) {
-      return { ok: true as const, rewarded: false as const };
-    }
+    const code = error instanceof Error ? error.message : "";
+    if (code === "reconditioning_not_needed") return { ok: true as const, rewarded: false as const, reason: "owned" as const };
+    if (code === "reconditioning_daily_limit") return { ok: true as const, rewarded: false as const, reason: "daily" as const };
     return { ok: false as const, message: rpcErrorMessage(error) };
   }
 }

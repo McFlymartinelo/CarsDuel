@@ -108,6 +108,7 @@ function buildReport(o: DuelOutcome, d: DetailRow, side: "attacker" | "defender"
     weather: o.weather as Weather,
     weatherLines: weatherEffects(o.weather as Weather, num(d.engine_break_mod), num(d.gearbox_break_mod), yourTire),
     win: you ? o.result === "attacker_win" : o.result === "defender_win",
+    draw: o.result === "draw",
     brokenPart: you ? o.broken_part : null,
     partSaved: you ? o.part_saved : false,
     bonus: effect,
@@ -493,10 +494,13 @@ export async function cancelDuel(fd: FormData): Promise<void> {
 
 export type ArrangedPlay =
   | { kind: "duel"; report: DuelReport }
-  | { kind: "forfeit"; name: string; coins: number; xp: number };
+  | { kind: "forfeit"; name: string }
+  /** Duel enregistré, mais son détail n'a pas pu être relu. */
+  | { kind: "summary"; name: string; win: boolean; draw: boolean; coins: number; xp: number };
 
 interface ArrangedOutcome extends DuelOutcome {
   forfeit: boolean;
+  capped: boolean;
   opponent: string;
 }
 
@@ -509,8 +513,8 @@ export async function acceptDuel(_prev: ActionState<ArrangedPlay>, fd: FormData)
   );
   if (!res?.ok || !res.data) return { ok: false, message: res?.message };
   const o = res.data;
-  if (o.forfeit) return { ok: true, data: { kind: "forfeit", name: o.opponent, coins: o.coins, xp: o.xp } };
+  if (o.forfeit) return { ok: true, data: { kind: "forfeit", name: o.opponent } };
   const d = await loadDetail(o.duel_id);
-  if (!d) return { ok: true, data: { kind: "forfeit", name: o.opponent, coins: o.coins, xp: o.xp } };
-  return { ok: true, data: { kind: "duel", report: buildReport(o, d, "defender") } };
+  if (!d) return { ok: true, data: { kind: "summary", name: o.opponent, win: o.result === "defender_win", draw: o.result === "draw", coins: o.coins, xp: o.xp } };
+  return { ok: true, data: { kind: "duel", report: { ...buildReport(o, d, "defender"), capped: o.capped } } };
 }

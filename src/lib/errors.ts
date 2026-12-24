@@ -93,6 +93,8 @@ const MESSAGES: Record<string, string> = {
   dyno_constraint_failed: "Votre configuration ne respecte pas toutes les contraintes du banc d'essai du jour.",
   dyno_no_config: "Le catalogue des défis du banc d'essai est vide.",
   dyno_unknown_constraint: "Contrainte de banc d'essai inconnue.",
+  workshop_run_not_found: "Ce parcours n'est plus valable : il a été remplacé ou déjà récompensé. Recommencez-en un.",
+  workshop_too_fast: "Parcours terminé trop vite. Patientez quelques secondes, puis validez à nouveau.",
   config_challenge_unavailable: "Aucun défi Configs Constructeur n'est disponible pour le moment.",
 };
 

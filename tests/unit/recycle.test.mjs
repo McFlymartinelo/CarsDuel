@@ -67,3 +67,9 @@ test("échanges : chaque palier possède son illustration", () => {
     );
   }
 });
+
+test("moteur ou boîte reconditionnés : 0 kg ; pneus : 4 kg", () => {
+  assert.equal(recycleBinSummary([{ ...card("moteur", 120), source: "reconditioned" }]).cubes, 0);
+  assert.equal(recycleBinSummary([{ ...card("moteur", 120), source: "starter" }]).cubes, 12);
+  assert.equal(recycleCardWeight(card("pneus").card_templates, "reconditioned"), RECYCLE_TIRE_WEIGHT_KG);
+});

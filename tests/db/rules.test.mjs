@@ -274,5 +274,17 @@ test("validate_deck refuse une carte d'un autre joueur, une carte en vente ou un
   );
 });
 
-// Audit point 6 : validate_deck ne vérifie pas encore is_destroyed.
-test.todo("une carte détruite ne devrait pas pouvoir être équipée — audit point 6");
+test("deck : une carte détruite ne se monte pas, mais celle qui casse en place ne bloque pas les autres", async () => {
+  const fx = await withAdmin(async (c) => {
+    const owner = await createPlayer(c);
+    const deck = await makeDeck(c, owner, "t_eng");
+    const broken = await giveCard(c, owner, "t_eng");
+    const tire = await giveCard(c, owner, "tire_route");
+    await c.query("update user_cards set is_destroyed = true where id = any($1::uuid[])", [[broken, deck.engine]]);
+    return { owner, broken, tire, ...deck };
+  });
+  const set = (column, card) => (c) =>
+    c.query(`update user_decks set ${column} = $2 where id = $1`, [fx.deckId, card]);
+  await expectError(fx.owner, set("engine_card_id", fx.broken), "invalid_deck_card");
+  await asUser(fx.owner, set("tire_card_id", fx.tire));
+});

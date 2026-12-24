@@ -70,7 +70,7 @@ export interface DuelRow {
   attacker_id: string;
   defender_id: string;
   weather: Weather;
-  result: "attacker_win" | "defender_win";
+  result: "attacker_win" | "defender_win" | "draw";
   broken_part: Category | null;
   part_saved: boolean;
   attacker_sp: number | null;
@@ -153,7 +153,7 @@ export interface TradePlayerSuggestion {
 export interface DuelOutcome {
   duel_id: string;
   weather: Weather;
-  result: "attacker_win" | "defender_win";
+  result: "attacker_win" | "defender_win" | "draw";
   broken_part: Category | null;
   part_saved: boolean;
   attacker_sp: number | null;
@@ -173,6 +173,8 @@ export interface DuelReport {
   weather: Weather;
   weatherLines: string[];
   win: boolean;
+  /** Scores identiques (duel organisé) : ni victoire ni défaite. */
+  draw?: boolean;
   brokenPart: Category | null;
   partSaved: boolean;
   bonus: string | null;
@@ -188,6 +190,8 @@ export interface DuelReport {
   gearboxProb: number | null; // null : non testée (casse moteur)
   coins: number;
   xp: number;
+  /** Duel organisé au-delà du plafond quotidien : couru sans gain. */
+  capped?: boolean;
   gumAfter: number | null;
   engineName: string;
   gearboxName: string;
@@ -392,6 +396,7 @@ export type NotificationKind =
   | "offer_rejected"
   | "duel_won"
   | "duel_lost"
+  | "duel_draw"
   | "duel_request"
   | "duel_accepted"
   | "duel_declined"

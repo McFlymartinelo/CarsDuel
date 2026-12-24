@@ -69,11 +69,12 @@ export function DuelResult({ r, busy = false, onReplay, onReplaceBrokenPart, onC
         </div>
       </div>
 
-      <div className={`duel-verdict rounded-xl border-2 p-4 text-center ${r.win ? "border-emerald-500 bg-emerald-950/30" : "border-red-600 bg-red-950/30"}`}>
-        <p className={`font-display text-5xl font-bold uppercase ${r.win ? "text-emerald-400" : "text-red-400"}`}>{r.win ? "Victoire" : "Défaite"}</p>
+      <div className={`duel-verdict rounded-xl border-2 p-4 text-center ${r.draw ? "border-zinc-500 bg-zinc-900/40" : r.win ? "border-emerald-500 bg-emerald-950/30" : "border-red-600 bg-red-950/30"}`}>
+        <p className={`font-display text-5xl font-bold uppercase ${r.draw ? "text-zinc-200" : r.win ? "text-emerald-400" : "text-red-400"}`}>{r.draw ? "Match nul" : r.win ? "Victoire" : "Défaite"}</p>
         <p className="mt-1 font-display text-lg font-semibold">
           <span className="text-amber-400">+{r.coins} pièces</span> · <span className="text-sky-400">+{r.xp} XP</span>
         </p>
+        {r.capped && <p className="mt-1 text-xs text-zinc-400">Plafond de duels organisés récompensés atteint pour aujourd&apos;hui.</p>}
       </div>
 
       <DuelDiagnosis r={r} />

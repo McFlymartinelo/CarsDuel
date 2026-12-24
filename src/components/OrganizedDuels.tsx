@@ -75,7 +75,7 @@ export function ProposeDuel({ variant = "tile" }: { variant?: "tile" | "hero" })
             </button>
           </div>
           <p className="mt-3 rounded-lg border border-line bg-black/20 p-3 text-sm leading-relaxed text-zinc-300">
-            Votre adversaire jouera avec la configuration qu&apos;il aura équipée au moment d&apos;accepter.
+            Votre adversaire jouera avec la configuration qu&apos;il aura équipée au moment d&apos;accepter. Gardez la vôtre complète, sinon le duel est annulé. Gains limités à 5 duels par jour avec un même pilote et 20 au total.
           </p>
           <form action={formAction} className="mt-5 space-y-5">
             <label className="block text-sm font-medium text-zinc-200">
@@ -129,6 +129,7 @@ export function ChallengeList({
   const play = !hideResult && state?.ok ? state.data : undefined;
   const report: DuelReport | undefined = play?.kind === "duel" ? play.report : undefined;
   const forfeit = play?.kind === "forfeit" ? play : undefined;
+  const summary = play?.kind === "summary" ? play : undefined;
   const error = !hideResult && state && !state.ok ? state.message : undefined;
   const showModal = ask !== null || Boolean(play) || Boolean(error) || pending;
 
@@ -283,9 +284,15 @@ export function ChallengeList({
             <DuelCinema r={report} onClose={close} />
           ) : forfeit ? (
             <div className="space-y-4 text-center">
-              <p className="font-display text-4xl font-bold uppercase text-emerald-400">Victoire</p>
-              <p className="text-sm text-zinc-300">La configuration de {forfeit.name} est incomplète.</p>
-              <p className="font-display text-lg"><span className="text-amber-400">+{forfeit.coins} pièces</span> · <span className="text-sky-400">+{forfeit.xp} XP</span></p>
+              <p className="font-display text-3xl font-bold uppercase text-zinc-200">Duel annulé</p>
+              <p className="text-sm text-zinc-300">La configuration de {forfeit.name} est incomplète : le duel n&apos;a pas eu lieu et ne rapporte rien. Vos pièces n&apos;ont pas été touchées.</p>
+              <button type="button" onClick={close} className="min-h-12 w-full rounded-xl border border-zinc-600 font-display font-bold uppercase hover:bg-zinc-800">Fermer</button>
+            </div>
+          ) : summary ? (
+            <div className="space-y-4 text-center">
+              <p className={`font-display text-4xl font-bold uppercase ${summary.draw ? "text-zinc-200" : summary.win ? "text-emerald-400" : "text-red-400"}`}>{summary.draw ? "Match nul" : summary.win ? "Victoire" : "Défaite"}</p>
+              <p className="text-sm text-zinc-300">Duel contre {summary.name} enregistré.</p>
+              <p className="font-display text-lg"><span className="text-amber-400">+{summary.coins} pièces</span> · <span className="text-sky-400">+{summary.xp} XP</span></p>
               <button type="button" onClick={close} className="min-h-12 w-full rounded-xl border border-zinc-600 font-display font-bold uppercase hover:bg-zinc-800">Fermer</button>
             </div>
           ) : ask ? (

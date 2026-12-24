@@ -226,6 +226,16 @@ function tightReason(r: DuelReport, mecaEdge: number, fitEdge: number): string {
 /** Diagnostic factuel de fin de duel, calculé uniquement depuis le DuelReport. */
 export function diagnoseDuel(r: DuelReport): DuelDiagnosis {
   if (r.brokenPart !== null) return diagnoseBreak(r);
+  if (r.draw) {
+    return {
+      tone: "warn",
+      icon: "flag",
+      eyebrow: "Analyse de la course",
+      title: "Égalité parfaite",
+      reason: "Les deux configurations ont obtenu exactement le même score de performance.",
+      deltas: tireDeltas(r, r.tireMod - r.ghostTireMod, r.scoreMeca - r.ghostScoreMeca),
+    };
+  }
 
   const mecaEdge = r.scoreMeca - r.ghostScoreMeca;
   // Modificateur « pur météo » : on retire la part d'usure du tireMod.

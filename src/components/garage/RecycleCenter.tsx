@@ -687,7 +687,7 @@ export function RecycleCenter({
                   : `10 kg = 1 cube. La benne produira ${formatCubes(summary.cubes)} en l'état.`}
               </p>
               <p className="mt-1 text-xs text-zinc-500">
-                Moteurs et boîtes : poids réel. Pneus : 4 kg par carte. L&apos;état d&apos;usure ne change pas le poids.
+                Moteurs et boîtes : poids réel. Pneus : 4 kg par carte. Moteurs et boîtes reconditionnés à l&apos;atelier : 0 kg. L&apos;état d&apos;usure ne change pas le poids.
               </p>
             </div>
             <RecycleLaunch cardCount={summary.cards} weightKg={summary.weightKg} cubes={summary.cubes} />

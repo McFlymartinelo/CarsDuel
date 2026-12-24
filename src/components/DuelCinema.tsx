@@ -268,7 +268,7 @@ function RaceStep({ r }: { r: DuelReport }) {
             broke={theirs === null}
             stopped={stopped}
             wet={wet}
-            winner={done && !r.win}
+            winner={done && !r.win && !r.draw}
             value={theirs === null ? "CASSE" : n(theirs, 1)}
           />
         </div>
@@ -276,7 +276,9 @@ function RaceStep({ r }: { r: DuelReport }) {
         <p className="mt-3 flex items-center justify-center gap-1.5 font-display text-[11px] uppercase tracking-[0.18em] text-zinc-400">
           <Flag size={13} className={done ? "text-amber-300" : "text-zinc-600"} />
           {done
-            ? r.win
+            ? r.draw
+              ? "Vous franchissez la ligne en même temps"
+              : r.win
               ? "Vous franchissez la ligne en tête"
               : `${r.defenderName} franchit la ligne en tête`
             : go

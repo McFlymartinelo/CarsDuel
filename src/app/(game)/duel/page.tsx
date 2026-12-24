@@ -9,7 +9,7 @@ import { DuelForm } from "@/components/DuelForm";
 import { ClmForm } from "@/components/ClmForm";
 import { DynoForm } from "@/components/DynoForm";
 import { ConfigConstructeurForm } from "@/components/ConfigConstructeurForm";
-import { ReconditioningWorkshop } from "./ReconditioningWorkshop";
+import { ReconditioningWorkshop, type WorkshopReward } from "./ReconditioningWorkshop";
 import { ChallengeList, ProposeDuel } from "@/components/OrganizedDuels";
 import { ConfigBoard } from "@/components/garage/ConfigBoard";
 import { ConfigDisclosure } from "@/components/garage/ConfigDisclosure";
@@ -34,7 +34,7 @@ export default async function DuelPage({
   const { page: pageParam, slot: slotParam, config: configParam } = await searchParams;
   const page = parsePage(pageParam);
   const { user } = await requireUser();
-  const [{ cards: allCards, decks: allDecks, modifiers }, quests, organized, clm, dyno, configs, workshopStock] = await Promise.all([
+  const [{ cards: allCards, decks: allDecks, modifiers }, quests, organized, clm, dyno, configs, workshopRewards] = await Promise.all([
     loadDuelPage(user.id),
     getDailyQuests(user.id).catch((e) => {
       console.error("défis indisponibles :", e);
@@ -57,16 +57,22 @@ export default async function DuelPage({
       return null;
     }),
     withUser(user.id, async (c) => {
-      const { rows } = await c.query<{ category: string; count: number }>(
-        `select t.category::text as category, count(*)::int as count
-           from user_cards uc join card_templates t on t.id = uc.template_id
-          where uc.owner_id = $1 and not uc.is_destroyed
-            and (t.category <> 'pneus' or coalesce(uc.tire_wear, 0) > 0)
-          group by t.category`, [user.id]);
-      return Object.fromEntries(rows.map((r) => [r.category, r.count]));
+      const { rows } = await c.query<{ category: string; state: WorkshopReward }>(
+        `select k.category::text as category,
+                case when exists (
+                       select 1 from user_cards uc join card_templates t on t.id = uc.template_id
+                        where uc.owner_id = $1 and t.category = k.category and not uc.is_destroyed
+                          and (t.category <> 'pneus' or coalesce(uc.tire_wear, 0) > 0)) then 'owned'
+                     when exists (
+                       select 1 from workshop_runs w
+                        where w.user_id = $1 and w.category = k.category
+                          and w.last_reward_day >= (now() at time zone 'Europe/Paris')::date) then 'claimed'
+                     else 'available' end as state
+           from unnest(array['moteur', 'boite', 'pneus']::card_category[]) as k(category)`, [user.id]);
+      return Object.fromEntries(rows.map((r) => [r.category, r.state])) as Record<string, WorkshopReward>;
     }).catch((e) => {
       console.error("patrimoine atelier indisponible :", e);
-      return { moteur: -1, boite: -1, pneus: -1 } as Record<string, number>;
+      return {} as Record<string, WorkshopReward>;
     }),
   ]);
   const cards = allCards.filter((x) => !x.is_destroyed && !x.is_listed);
@@ -192,10 +198,10 @@ export default async function DuelPage({
         </div>
       </details>
 
-      <ReconditioningWorkshop available={{
-        moteur: (workshopStock.moteur ?? 0) === 0,
-        boite: (workshopStock.boite ?? 0) === 0,
-        pneus: (workshopStock.pneus ?? 0) === 0,
+      <ReconditioningWorkshop rewards={{
+        moteur: workshopRewards.moteur ?? "owned",
+        boite: workshopRewards.boite ?? "owned",
+        pneus: workshopRewards.pneus ?? "owned",
       }} />
 
       {!playable && (

@@ -18,6 +18,7 @@ const KINDS: Record<NotificationKind, { icon: LucideIcon; tone: string; href: st
   offer_rejected: { icon: X, tone: "text-red-400", href: "/marketplace", text: (i) => `Offre refusée sur ${i.label} : ${coins(i.amount)} remboursées` },
   duel_won: { icon: ShieldCheck, tone: "text-emerald-400", href: "/duel", text: (i) => `Vous avez repoussé ${i.label}${i.amount > 0 ? ` : +${coins(i.amount)}` : ""}` },
   duel_lost: { icon: Swords, tone: "text-red-400", href: "/duel", text: (i) => `${i.label} a battu votre configuration` },
+  duel_draw: { icon: Swords, tone: "text-zinc-300", href: "/duel", text: (i) => `Match nul contre ${i.label}${i.amount > 0 ? ` : +${coins(i.amount)}` : ""}` },
   duel_request: { icon: UserRound, tone: "text-amber-300", href: "/duel/organises", text: (i) => `${i.label} vous défie en duel`, detail: () => "Demande en attente · Répondez depuis les duels organisés" },
   duel_accepted: { icon: Check, tone: "text-emerald-400", href: "/duel/organises", text: (i) => `${i.label} a accepté votre défi` },
   duel_declined: { icon: X, tone: "text-red-400", href: "/duel/organises", text: (i) => `${i.label} a refusé votre défi` },
