@@ -226,7 +226,7 @@ export function DynoForm({
                 </div>
                 <div className="mt-3 border-t border-white/10 pt-3">
                   <p className="text-xs uppercase tracking-wide text-zinc-400">Rotation</p>
-                  <p className="text-sm text-zinc-300">Changement du banc d&apos;essai à minuit</p>
+                  <p className="text-sm text-zinc-300">Changement du banc d&apos;essai à minuit (UTC)</p>
                   <p className="text-sm text-zinc-400">
                     dans <DynoCountdown until={challenge.changes_at} />
                   </p>

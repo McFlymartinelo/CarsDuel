@@ -45,11 +45,14 @@ export function ConfigBoard({
         </div>
         <SummaryPanel engine={engine} gearbox={gearbox} tire={tire} modifiers={modifiers} />
       </div>
+      {engine?.is_destroyed && (
+        <p className="rounded-lg border border-red-700 bg-red-950/40 p-3 text-sm text-red-300">Moteur cassé : remplacez-le avant de rouler. S&apos;il est encore sous garantie, il se répare depuis l&apos;inventaire ; sinon, il se recycle.</p>
+      )}
       {gearbox?.is_destroyed && (
-        <p className="rounded-lg border border-red-700 bg-red-950/40 p-3 text-sm text-red-300">Boîte cassée. Recyclage possible pour 1 pièce, dans le garage.</p>
+        <p className="rounded-lg border border-red-700 bg-red-950/40 p-3 text-sm text-red-300">Boîte cassée : remplacez-la avant de rouler. Si elle est encore sous garantie, elle se répare depuis l&apos;inventaire ; sinon, elle se recycle.</p>
       )}
       {tire?.is_destroyed && (
-        <p className="rounded-lg border border-red-700 bg-red-950/40 p-3 text-sm text-red-300">Pneu mort : changez-le avant de rouler. Recyclage possible pour 1 pièce, dans le garage.</p>
+        <p className="rounded-lg border border-red-700 bg-red-950/40 p-3 text-sm text-red-300">Pneu mort : changez-le avant de rouler. Il peut être déposé au centre de recyclage.</p>
       )}
     </section>
   );

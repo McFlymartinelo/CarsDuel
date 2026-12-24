@@ -75,7 +75,7 @@ export default async function DuelPage({
       return {} as Record<string, WorkshopReward>;
     }),
   ]);
-  const cards = allCards.filter((x) => !x.is_destroyed && !x.is_listed);
+  const cards = allCards.filter((x) => !x.is_destroyed && !x.is_listed && !x.in_recycle_bin);
   const alive = new Set(cards.map((x) => x.id));
   const config = allDecks[0];
   const bonuses = cards

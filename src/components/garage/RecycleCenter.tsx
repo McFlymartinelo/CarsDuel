@@ -516,6 +516,7 @@ export function RecycleCenter({
 
   return (
     <section className="space-y-4">
+      <BackToGarage />
       <div className="relative min-h-[14rem] overflow-hidden rounded-2xl border border-line bg-black sm:min-h-[16rem]">
         <Image
           src="/garage/recyclage.webp"
@@ -527,7 +528,6 @@ export function RecycleCenter({
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#05070a] via-[#05070a]/85 to-[#05070a]/15" />
         <div className="relative flex min-h-[14rem] flex-col justify-center gap-2 p-5 sm:min-h-[16rem] sm:p-7">
-          <BackToGarage overlay />
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-amber-400">Garage · Atelier</p>
           <h1 className="font-display text-3xl font-bold uppercase leading-none text-white sm:text-4xl">Centre de recyclage</h1>
           <p className="max-w-xl text-sm leading-relaxed text-zinc-300">

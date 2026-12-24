@@ -339,7 +339,7 @@ export const loadMarketplacePage = (uid: string, page = 1, filter?: CatalogQuery
   withUser(uid, async (c) => {
     const p = parsePage(page);
     const where = ["l.status = 'active'"];
-    const params: unknown[] = [LISTING_PAGE_SIZE, (p - 1) * LISTING_PAGE_SIZE];
+    const params: unknown[] = [uid];
     if (filter) {
       params.push(filter.tab.category);
       where.push(`t.category = $${params.length}`);
@@ -363,9 +363,13 @@ export const loadMarketplacePage = (uid: string, page = 1, filter?: CatalogQuery
       if (search) where.push(search);
     }
     const order = filter?.sort ? LISTING_ORDER_SQL[filter.sort] : "l.created_at desc";
+    const select = `${LISTING_SELECT} where ${where.join(" and ")}`;
+    // Les annonces du joueur ne sont pas paginées : sinon elles disparaîtraient,
+    // avec leurs offres reçues, dès que le marché dépasse une page.
+    const mine = (await c.query<Listing>(`${select} and l.seller_id = $1 order by ${order}`, params)).rows;
     const listings = (await c.query<Listing>(
-      `${LISTING_SELECT} where ${where.join(" and ")} order by ${order} limit $1 offset $2`,
-      params,
+      `${select} and l.seller_id <> $1 order by ${order} limit $${params.length + 1} offset $${params.length + 2}`,
+      [...params, LISTING_PAGE_SIZE, (p - 1) * LISTING_PAGE_SIZE],
     )).rows;
     const offers = (await c.query<Offer>(
       "select * from marketplace_offers where status = 'pending' order by created_at desc limit $1",
@@ -408,7 +412,7 @@ export const loadMarketplacePage = (uid: string, page = 1, filter?: CatalogQuery
         [filter.tab.category],
       )).rows) rarityCounts[row.rarity] = Number(row.n);
     }
-    return { listings, offers, modifiers, names, priceRef, history, incomingTrades, page: p, counts, rarityCounts, equipped: await qEquipped(c, uid) };
+    return { mine, listings, offers, modifiers, names, priceRef, history, incomingTrades, page: p, counts, rarityCounts, equipped: await qEquipped(c, uid) };
   });
 
 /** Cartes affichables dans les échanges (propriété, non détruites, hors benne, non privées). */

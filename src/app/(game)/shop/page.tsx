@@ -54,7 +54,7 @@ export default async function ShopPage({
     });
 
   const filtered = Boolean(query.q || query.rarity || query.min != null || query.max != null || query.sort);
-  const resetHref = `/shop?tab=${query.tab.key}`;
+  const resetHref = `/shop?tab=${query.tab.key}${view === "liste" ? "&vue=liste" : ""}`;
 
   const buy = (item: (typeof shown)[number]) => (
     <ShopBuyForm

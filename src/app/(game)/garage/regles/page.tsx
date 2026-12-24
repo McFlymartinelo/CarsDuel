@@ -363,7 +363,7 @@ export default function RulesPage() {
           ]}
         />
         <P>
-          Le {b("multiplicateur de pièces")} du rang atteint sur l&apos;XP du mois s&apos;applique aux {b("récompenses en pièces")}
+          Le {b("multiplicateur de pièces")} du rang atteint sur l&apos;XP du mois s&apos;applique aux {b("récompenses en pièces")}{" "}
           obtenues après l&apos;obtention du rang : duels (attaque comme défense), Contre-La-Montre, Banc d&apos;essai, Configs
           Constructeur, ainsi que les primes de classement hebdomadaires et mensuelles. Le montant est arrondi à la pièce.
           Il ne multiplie jamais l&apos;XP et n&apos;a aucun effet rétroactif sur les gains déjà versés. Il est figé sur l&apos;XP du mois

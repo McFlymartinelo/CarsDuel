@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Swords, X } from "lucide-react";
 import { TileBody, tileClass } from "@/components/ActionTile";
@@ -125,6 +126,7 @@ export function ChallengeList({
   const [slow, setSlow] = useState(false);
   const [declining, startDecline] = useTransition();
   const [cancelling, startCancel] = useTransition();
+  const router = useRouter();
   const { toast } = useToast();
   const play = !hideResult && state?.ok ? state.data : undefined;
   const report: DuelReport | undefined = play?.kind === "duel" ? play.report : undefined;
@@ -173,8 +175,14 @@ export function ChallengeList({
       const fd = new FormData();
       fd.set("challenge_id", challengeId);
       try {
-        await declineDuel(fd);
-        toast({ tone: "success", title: "Demande de duel refusée.", key: "duel-decline" });
+        const result = await declineDuel(fd);
+        toast(
+          result?.ok
+            ? { tone: "success", title: "Demande de duel refusée.", key: "duel-decline" }
+            : { tone: "error", title: result?.message ?? "La demande n'a pas pu être refusée.", key: "duel-decline" },
+        );
+        // Demande déjà close ailleurs : elle doit quitter la liste.
+        if (!result?.ok) router.refresh();
       } catch {
         toast({ tone: "error", title: "La demande n'a pas pu être refusée.", key: "duel-decline" });
       }
@@ -187,8 +195,14 @@ export function ChallengeList({
       const fd = new FormData();
       fd.set("challenge_id", challengeId);
       try {
-        await cancelDuel(fd);
-        toast({ tone: "success", title: "Demande de duel annulée.", key: "duel-cancel" });
+        const result = await cancelDuel(fd);
+        toast(
+          result?.ok
+            ? { tone: "success", title: "Demande de duel annulée.", key: "duel-cancel" }
+            : { tone: "error", title: result?.message ?? "La demande n'a pas pu être annulée.", key: "duel-cancel" },
+        );
+        // Demande déjà close ailleurs : elle doit quitter la liste.
+        if (!result?.ok) router.refresh();
       } catch {
         toast({ tone: "error", title: "La demande n'a pas pu être annulée.", key: "duel-cancel" });
       }

@@ -10,6 +10,10 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: "Session expirée." }, { status: 401 });
 
   const body = (await request.json().catch(() => null)) as { endpoint?: string } | null;
+  // Un endpoint illisible ne doit pas être pris pour « tout désabonner ».
+  if (body?.endpoint != null && typeof body.endpoint !== "string") {
+    return NextResponse.json({ error: "Abonnement invalide." }, { status: 400 });
+  }
   const endpoint = body?.endpoint?.trim();
 
   if (endpoint) {

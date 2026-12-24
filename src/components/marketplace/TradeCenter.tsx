@@ -157,7 +157,9 @@ export function TradeCenter({
   }, [target]);
 
   function chooseSuggestion(suggestion: TradePlayerSuggestion) {
-    skipNextSuggestionSearch.current = true;
+    // Sans changement de texte, l'effet ne se relance pas : le drapeau bloquerait la saisie suivante.
+    skipNextSuggestionSearch.current = suggestion.username !== target;
+    setSuggestionPending(false);
     suppressSuggestions.current = false;
     setTarget(suggestion.username);
     setSuggestions([]);

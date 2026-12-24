@@ -92,13 +92,11 @@ export default async function MarketplacePage({
     );
   }
 
-  const { listings, offers, modifiers: tirePerfs, names: nameOf, priceRef, history, incomingTrades, counts, rarityCounts, equipped } = await loadMarketplacePage(user.id, page, query);
+  const { mine, listings: others, offers, modifiers: tirePerfs, names: nameOf, priceRef, history, incomingTrades, counts, rarityCounts, equipped } = await loadMarketplacePage(user.id, page, query);
 
-  const mine = listings.filter((x) => x.seller_id === user.id);
-  const others = listings.filter((x) => x.seller_id !== user.id);
   const myOffers = offers.filter((x) => x.buyer_id === user.id);
   const offersOn = (listingId: string) => offers.filter((x) => x.listing_id === listingId && x.buyer_id !== user.id);
-  const filtered = Boolean(query.q || query.rarity || query.min != null || query.max != null || query.sort);
+  const filtered = Boolean(query.q || query.rarity || query.min != null || query.max != null || query.risk != null || query.sort);
   const resetHref = `/marketplace?tab=${query.tab.key}${view === "liste" ? "&vue=liste" : ""}`;
 
   const href = (o: { page?: number; view?: CardViewMode }) => {
@@ -265,7 +263,7 @@ export default async function MarketplacePage({
         {mine.length === 0 && (
           <EmptyState
             icon={filtered ? SearchX : Tag}
-            title={filtered ? "Aucun résultat pour ces filtres" : "Aucune annonce de votre part"}
+            title={filtered ? "Aucun résultat pour ces filtres" : "Aucune annonce de votre part dans cette catégorie"}
             description={
               filtered
                 ? "Élargissez la recherche ou réinitialisez les filtres pour retrouver vos annonces."
@@ -316,7 +314,7 @@ export default async function MarketplacePage({
 
       <div className="flex gap-4 text-sm">
         {page > 1 && <CatalogViewLink href={pageHref(page - 1)} className="text-amber-400 hover:underline">Page précédente</CatalogViewLink>}
-        {listings.length === LISTING_PAGE_SIZE && nextPage > page && <CatalogViewLink href={pageHref(nextPage)} className="text-amber-400 hover:underline">Voir plus</CatalogViewLink>}
+        {others.length === LISTING_PAGE_SIZE && nextPage > page && <CatalogViewLink href={pageHref(nextPage)} className="text-amber-400 hover:underline">Voir plus</CatalogViewLink>}
       </div>
 
       {history.length > 0 && (

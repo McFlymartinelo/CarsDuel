@@ -3,12 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Swords } from "lucide-react";
 import { tileClass, TileBody } from "@/components/ActionTile";
 import { DuelCinema } from "@/components/DuelCinema";
 import { ChangeCardDialog } from "@/components/garage/ChangeCardDialog";
 import { Modal } from "@/components/Modal";
-import { Button, buttonClass } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import type { TirePerf } from "@/components/CardView";
 import type { ActionState, DuelReport, UserCard } from "@/lib/types";
 

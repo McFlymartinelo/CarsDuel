@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 
 function label(ms: number): string {
-  if (ms <= 0) return "Disponible";
   const total = Math.floor(ms / 1000);
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
@@ -14,14 +13,21 @@ function label(ms: number): string {
 
 /** Décompte jusqu'à la prochaine disponibilité d'un tirage. */
 export function PullCountdown({ until }: { until: string }) {
-  const [text, setText] = useState("…");
+  const [text, setText] = useState<string | null>("…");
 
   useEffect(() => {
-    const tick = () => setText(label(new Date(until).getTime() - Date.now()));
+    const tick = () => {
+      const left = new Date(until).getTime() - Date.now();
+      setText(left > 0 ? label(left) : null);
+    };
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
   }, [until]);
+
+  if (text === null) {
+    return <p className="mt-2 text-sm text-emerald-300">Nouveau tirage disponible : rechargez la page.</p>;
+  }
 
   return (
     <p className="mt-2 text-sm text-zinc-300">
