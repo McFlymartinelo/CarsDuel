@@ -157,7 +157,7 @@ export default async function MarketplacePage({
             {offersOn(x.id).map((off) => (
               <div key={off.id} className="mt-2 flex flex-wrap items-center gap-2 rounded bg-zinc-800 p-2 text-sm">
                 <span>Offre : <b>{off.amount} 🪙</b></span>
-                <ActionForm action={respondOffer} submitLabel="Accepter" className="flex" feedback="toast" toastKey="offer-respond">
+                <ActionForm action={respondOffer} submitLabel="Accepter" className="flex" feedback="toast" toastKey="offer-respond" successSound="coins">
                   <input type="hidden" name="offer_id" value={off.id} />
                   <input type="hidden" name="accept" value="true" />
                 </ActionForm>
@@ -192,7 +192,7 @@ export default async function MarketplacePage({
                 confirmText={`Acheter ${x.user_cards.card_templates.name} pour ${x.price} pièces ?`}
                 className="flex"
                 feedback="toast"
-                toastKey="market-buy"
+                toastKey="market-buy" successSound="coins"
               >
                 <input type="hidden" name="listing_id" value={x.id} />
               </ActionForm>
@@ -205,7 +205,7 @@ export default async function MarketplacePage({
                 confirmText="Envoyer une offre de {amount} pièces ?"
                 className="mt-2 flex items-end gap-2"
                 feedback="toast"
-                toastKey="market-offer"
+                toastKey="market-offer" successSound="coins"
               >
                 <input type="hidden" name="listing_id" value={x.id} />
                 <input
@@ -220,7 +220,7 @@ export default async function MarketplacePage({
               </ActionForm>
             )}
             {myOffer && (
-              <ActionForm action={withdrawOffer} submitLabel="Retirer mon offre" variant="ghost" className="mt-2 flex items-center gap-2" feedback="toast" toastKey="offer-withdraw">
+              <ActionForm action={withdrawOffer} submitLabel="Retirer mon offre" variant="ghost" className="mt-2 flex items-center gap-2" feedback="toast" toastKey="offer-withdraw" successSound="coins">
                 <input type="hidden" name="offer_id" value={myOffer.id} />
                 <span className="text-sm text-amber-300">Offre en cours : {myOffer.amount} 🪙 (séquestre)</span>
               </ActionForm>

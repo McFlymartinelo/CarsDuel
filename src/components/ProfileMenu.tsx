@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SoundToggle } from "@/components/SoundToggle";
 import { rankMultiplierLabel, rankProgress } from "@/lib/game";
 
 const xp = (n: number) => n.toLocaleString("fr-FR");
@@ -73,6 +74,7 @@ export function ProfileMenu({
         <Link href="/compte" className="mt-3 flex min-h-10 w-full items-center rounded px-2 py-1 text-zinc-300 hover:bg-zinc-800">
           Modifier le profil
         </Link>
+        <SoundToggle />
         {isAdmin && (
           <Link href="/admin" className="flex min-h-10 w-full items-center rounded px-2 py-1 text-amber-300 hover:bg-zinc-800">
             Administration

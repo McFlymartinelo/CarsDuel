@@ -12,6 +12,7 @@ import { panelClass } from "@/components/ui/Panel";
 import { useToast } from "@/components/ui/Toast";
 import { claimQuest } from "@/app/(game)/quests";
 import { QUEST_COPY, questDone, type DailyQuestState } from "@/lib/quests";
+import { playSound } from "@/lib/sound";
 import type { ActionState } from "@/lib/types";
 
 function Claim({ quest }: { quest: string }) {
@@ -20,6 +21,7 @@ function Claim({ quest }: { quest: string }) {
 
   useEffect(() => {
     if (!state) return;
+    if (state.ok) playSound("coins");
     toast(
       state.ok
         ? { tone: "success", title: "Défi récupéré : +5 pièces.", key: "quest-claim" }

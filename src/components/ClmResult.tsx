@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Wrench } from "lucide-react";
 import { CLM_MEDALS, clmMedalModel, formatLapDelta, formatLapTime } from "@/lib/clm";
 import { TIRE_LABEL, TIRE_THEME, WEATHER_LABEL } from "@/lib/format";
+import { playSound } from "@/lib/sound";
 import type { ClmCircuit, ClmReport } from "@/lib/types";
 
 const n = (v: number, d = 1) => v.toLocaleString("fr-FR", { maximumFractionDigits: d });
@@ -92,6 +93,12 @@ export function ClmResult({
   const tireTone = TIRE_THEME[r.tireType]?.text ?? "text-zinc-200";
   // Le multiplicateur de rang ne touche que les pièces : l'XP reste le montant de base.
   const rankedCoins = (base: number) => Math.round(base * r.rankMultiplier);
+  const earned = r.coins > 0;
+
+  useEffect(() => {
+    if (broken) return playSound("breakdown");
+    if (earned) return playSound("coins", { delay: 250 });
+  }, [broken, earned]);
 
   return (
     <div className="space-y-4">

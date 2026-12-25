@@ -53,7 +53,7 @@ export function ExtendWarrantyDialog({
               action={action}
               submitLabel="Prolonger"
               feedback="toast"
-              toastKey="extend-warranty"
+              toastKey="extend-warranty" successSound="coins"
               onSuccess={() => setOpen(false)}
               className="flex flex-1 flex-wrap items-end gap-2 [&>button]:min-h-11 [&>button]:flex-1 [&>button]:rounded-lg sm:[&>button]:min-h-10"
             >

@@ -4,6 +4,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { useActionState } from "react";
 import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/ui/Toast";
+import { playSound, type SoundName } from "@/lib/sound";
 import type { ActionState } from "@/lib/types";
 
 type Action = (prev: ActionState, formData: FormData) => Promise<ActionState>;
@@ -35,6 +36,7 @@ export function ActionForm({
   feedback = "inline",
   toastKey,
   toastSuccess,
+  successSound,
 }: {
   action: Action;
   submitLabel: React.ReactNode;
@@ -59,6 +61,8 @@ export function ActionForm({
   toastKey?: string;
   /** Message de succès si l'action n'en renvoie pas. */
   toastSuccess?: string;
+  /** Son joué quand l'action aboutit (ex. `coins` si des pièces changent de main). */
+  successSound?: SoundName;
 }) {
   const { toast } = useToast();
   // Fermeture pilotée depuis la promesse de l'action, pas depuis l'état : après un
@@ -68,6 +72,7 @@ export function ActionForm({
     onPendingChange?.(true);
     try {
       const result = await action(prev, formData);
+      if (result?.ok && successSound) playSound(successSound);
       if (result?.ok) onSuccess?.();
       onResult?.(result);
       if (feedback === "toast") {

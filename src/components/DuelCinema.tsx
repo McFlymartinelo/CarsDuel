@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Car, Cog, Disc, Flag, Gauge, Settings2, Trophy, Wrench } from "lucide-react";
 import { DuelResult } from "@/components/DuelResult";
 import { TrackCard } from "@/components/TrackCard";
 import { TIRE_LABEL } from "@/lib/format";
+import { playSound } from "@/lib/sound";
 import type { DuelReport } from "@/lib/types";
 
 const STEPS = ["Conditions de piste", "Config adverse", "Course", "Résultats"] as const;
@@ -183,7 +184,7 @@ function Lane({
   );
 }
 
-function RaceStep({ r }: { r: DuelReport }) {
+function RaceStep({ r, onArrival }: { r: DuelReport; onArrival: () => void }) {
   const [lit, setLit] = useState(0);
   const [go, setGo] = useState(false);
   const [done, setDone] = useState(false);
@@ -204,24 +205,53 @@ function RaceStep({ r }: { r: DuelReport }) {
       setLit(0);
       setGo(true);
       setStopped(true);
-      const t = window.setTimeout(() => setDone(true), 200);
+      const t = window.setTimeout(() => {
+        setDone(true);
+        onArrival();
+      }, 200);
       return () => window.clearTimeout(t);
     }
 
     const timers: number[] = [];
-    for (let i = 1; i <= 5; i++) timers.push(window.setTimeout(() => setLit(i), FIRST_LIGHT + i * LIGHT_STEP));
+    const engines: (() => void)[] = [];
+    for (let i = 1; i <= 5; i++) {
+      timers.push(
+        window.setTimeout(() => {
+          setLit(i);
+          playSound("light");
+        }, FIRST_LIGHT + i * LIGHT_STEP),
+      );
+    }
     timers.push(
       window.setTimeout(() => {
         setLit(0);
         setGo(true);
+        playSound("go");
+        engines.push(
+          playSound("race", { duration: myMs, wet }),
+          playSound("race", { duration: theirMs, pitch: 0.84, volume: 0.45 }),
+        );
       }, LIGHTS_DELAY),
     );
     if (mine === null || theirs === null) {
-      timers.push(window.setTimeout(() => setStopped(true), LIGHTS_DELAY + 950));
+      timers.push(
+        window.setTimeout(() => {
+          setStopped(true);
+          playSound("breakdown");
+        }, LIGHTS_DELAY + 950),
+      );
     }
-    timers.push(window.setTimeout(() => setDone(true), LIGHTS_DELAY + longest + 220));
-    return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [longest, mine, theirs]);
+    timers.push(
+      window.setTimeout(() => {
+        setDone(true);
+        onArrival();
+      }, LIGHTS_DELAY + longest + 220),
+    );
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      engines.forEach((stop) => stop());
+    };
+  }, [longest, mine, theirs, myMs, theirMs, wet, onArrival]);
 
   const youWin = done && r.win;
 
@@ -293,6 +323,19 @@ function RaceStep({ r }: { r: DuelReport }) {
 /** Une étape à la fois : piste, config adverse, course, résultat. */
 export function DuelCinema({ r, busy = false, onReplay, onReplaceBrokenPart, onClose }: { r: DuelReport; busy?: boolean; onReplay?: () => void; onReplaceBrokenPart?: () => void; onClose: () => void }) {
   const [phase, setPhase] = useState<Phase>(1);
+  const announced = useRef(false);
+
+  /** Verdict sonore, une seule fois : à l'arrivée, ou au bilan si la course a été passée. */
+  const announce = useCallback(() => {
+    if (announced.current) return;
+    announced.current = true;
+    playSound(r.draw ? "draw" : r.win ? "win" : "lose");
+    if (r.coins > 0) playSound("coins", { delay: 1000 });
+  }, [r.draw, r.win, r.coins]);
+
+  useEffect(() => {
+    if (phase === 4) announce();
+  }, [phase, announce]);
 
   return (
     <div className="space-y-3">
@@ -307,7 +350,7 @@ export function DuelCinema({ r, busy = false, onReplay, onReplaceBrokenPart, onC
 
       {phase === 1 && <TrackCard weather={r.weather} lines={r.weatherLines} />}
       {phase === 2 && <GhostStep r={r} />}
-      {phase === 3 && <RaceStep r={r} />}
+      {phase === 3 && <RaceStep r={r} onArrival={announce} />}
       {phase === 4 && <DuelResult r={r} busy={busy} onReplay={onReplay} onReplaceBrokenPart={onReplaceBrokenPart} onClose={onClose} />}
 
       {phase < 4 && (

@@ -7,6 +7,7 @@ import { TradeCardTile } from "@/components/marketplace/TradeCardTile";
 import { tradeResultMessage } from "@/components/marketplace/tradeMessages";
 import { respondTradeOffer } from "@/app/(game)/marketplace/trade-actions";
 import { formatDateTime } from "@/lib/format";
+import { playSound } from "@/lib/sound";
 import type { TradeOffer } from "@/lib/types";
 
 type Phase = "idle" | "checking" | "success" | "failed";
@@ -81,6 +82,7 @@ export function TradeIncomingModal({
             : "Échange conclu ! La taxe de 10 pièces a été prélevée sur votre solde.",
         );
         setPhase("success");
+        playSound("coins");
         setTimeout(onDone, 1500);
       } else {
         setPhase("failed");

@@ -5,13 +5,14 @@ import Image from "next/image";
 import { Gauge } from "lucide-react";
 import { DYNO_MEDALS, dynoMedalModel } from "@/lib/dyno";
 import { TIRE_LABEL, TIRE_THEME, WEATHER_LABEL } from "@/lib/format";
+import { playSound } from "@/lib/sound";
 import type { DynoMedal, DynoReport } from "@/lib/types";
 
 const n = (v: number, d = 1) => v.toLocaleString("fr-FR", { maximumFractionDigits: d });
 const sp = (v: number) => v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Compte-tours du banc : l'aiguille monte en régime puis se fige sur le SP final. */
-function DynoGauge({ value, max }: { value: number; max: number }) {
+function DynoGauge({ value, max, earned }: { value: number; max: number; earned: boolean }) {
   const [shown, setShown] = useState(0);
   const [locked, setLocked] = useState(false);
 
@@ -19,11 +20,14 @@ function DynoGauge({ value, max }: { value: number; max: number }) {
     if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setShown(value);
       setLocked(true);
+      if (earned) return playSound("coins", { delay: 250 });
       return;
     }
     let raf = 0;
+    const sounds: (() => void)[] = [];
     const start = performance.now();
     const duration = 1750;
+    sounds.push(playSound("dyno", { duration }));
     const tick = (now: number) => {
       const progress = Math.min(1, (now - start) / duration);
       const eased = 1 - (1 - progress) ** 3;
@@ -34,11 +38,16 @@ function DynoGauge({ value, max }: { value: number; max: number }) {
       } else {
         setShown(value);
         setLocked(true);
+        playSound("lock");
+        if (earned) sounds.push(playSound("coins", { delay: 350 }));
       }
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value]);
+    return () => {
+      cancelAnimationFrame(raf);
+      sounds.forEach((stop) => stop());
+    };
+  }, [value, earned]);
 
   const progress = Math.max(0, Math.min(1, shown / Math.max(1, max)));
   const angle = Math.PI - progress * Math.PI;
@@ -144,7 +153,7 @@ export function DynoResult({
         <p className="text-sm text-zinc-400">{WEATHER_LABEL[r.weather]}</p>
 
         <div className="mt-4">
-          <DynoGauge value={r.spFinal} max={gaugeMax} />
+          <DynoGauge value={r.spFinal} max={gaugeMax} earned={r.coins > 0} />
         </div>
 
         {delta != null && (

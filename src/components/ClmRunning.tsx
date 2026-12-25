@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatLapTime } from "@/lib/clm";
+import { playSound } from "@/lib/sound";
 
 /** Durée minimale de la course à l'écran avant de passer aux résultats. */
 export const CLM_RACE_MIN_MS = 2800;
@@ -54,6 +55,7 @@ export function ClmRunning({
   const valueRef = useRef(0);
   const startedRef = useRef<number | null>(null);
   const settledRef = useRef(false);
+  const stopEngine = useRef<(() => void) | null>(null);
   const finishCb = useRef(onFinish);
   finishCb.current = onFinish;
 
@@ -65,6 +67,13 @@ export function ClmRunning({
 
   useEffect(() => {
     setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+
+  // Moteur : il tourne jusqu'à ce que le chrono se fige, ou que l'écran se ferme (casse, erreur).
+  useEffect(() => {
+    const stop = playSound("lap");
+    stopEngine.current = stop;
+    return stop;
   }, []);
 
   // Voiture : un seul tour, qui s'achève au moment où le chrono se fige.
@@ -113,6 +122,8 @@ export function ClmRunning({
       settledRef.current = true;
       paint(targetSeconds);
       setLocked(true);
+      stopEngine.current?.();
+      playSound("lock");
       hold = window.setTimeout(() => finishCb.current?.(), HOLD_MS);
     };
 

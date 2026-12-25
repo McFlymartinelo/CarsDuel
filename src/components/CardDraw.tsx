@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { CATEGORY_LABEL, RARITY_LABEL, TIRE_LABEL, TIRE_THEME } from "@/lib/format";
+import { playSound } from "@/lib/sound";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import type { DrawnCard } from "@/lib/types";
 
@@ -118,6 +119,12 @@ export function DrawProgress({ step }: { step: 1 | 2 | 3 }) {
   );
 }
 
+/** Moment du retournement où la face devient visible (moitié de la transition .card-flip). */
+const FACE_VISIBLE_MS = 300;
+const RARITY_ORDER = ["commune", "rare", "tres_rare", "epique", "legendaire"] as const;
+const bestRarity = (cards: DrawnCard[]) =>
+  [...RARITY_ORDER].reverse().find((rarity) => cards.some((c) => c.rarity === rarity)) ?? "commune";
+
 /** Tirage carte par carte. Un clic avance. Mouvement réduit : toutes les cartes d'un coup. */
 export function CardDraw({
   cards,
@@ -144,9 +151,30 @@ export function CardDraw({
     setReduce(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
 
+  // Mouvement réduit : tout est déjà visible, un seul son pour la meilleure carte.
+  const best = bestRarity(cards);
+  useEffect(() => {
+    if (weekly || !window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    return playSound("reveal", { rarity: best });
+  }, [best, weekly]);
+
+  // Le dos d'une légendaire tremble : grondement jusqu'au retournement.
+  const trembling = fx.shake && !faceUp && !advancing && !done;
+  useEffect(() => {
+    if (!trembling || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    return playSound("rumble");
+  }, [trembling, index]);
+
   useEffect(() => () => {
     if (advanceTimer.current !== null) window.clearTimeout(advanceTimer.current);
   }, []);
+
+  function reveal() {
+    setFaceUp(true);
+    playSound("flip");
+    // Tirage hebdomadaire : la rareté a déjà été annoncée à l'étape précédente.
+    if (!weekly) playSound("reveal", { rarity: card?.rarity ?? "commune", delay: FACE_VISIBLE_MS });
+  }
 
   function advance() {
     if (advanceTimer.current !== null) return;
@@ -218,7 +246,7 @@ export function CardDraw({
           )}
           {!done && !reduce && <button
             type="button"
-            onClick={() => faceUp ? advance() : setFaceUp(true)}
+            onClick={() => faceUp ? advance() : reveal()}
             disabled={advancing}
             className="min-h-12 rounded-xl bg-gradient-to-b from-amber-400 to-amber-500 px-6 font-display text-lg font-bold uppercase text-black shadow-[0_6px_24px_rgba(245,158,11,0.25)] transition hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
           >

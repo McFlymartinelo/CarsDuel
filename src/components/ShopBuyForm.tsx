@@ -124,7 +124,7 @@ export function ShopBuyForm({
             variant="none"
             submitClassName={buyBtn}
             feedback="toast"
-            toastKey="shop-buy"
+            toastKey="shop-buy" successSound="coins"
             onResult={(state) => {
               if (state?.ok) setRaw("1");
             }}

@@ -7,6 +7,7 @@ import { PullCountdown } from "@/components/PullCountdown";
 import { TileBody, tileClass } from "@/components/ActionTile";
 import { useToast } from "@/components/ui/Toast";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
+import { playSound } from "@/lib/sound";
 import type { ActionState, DrawnCard } from "@/lib/types";
 import { RARITY_LABEL } from "@/lib/format";
 
@@ -73,6 +74,11 @@ function PullCard({
       toast({ tone: "error", title: state.message ?? "Le tirage a échoué.", key: "pull" });
     }
   }, [state, weekly, toast]);
+
+  // Tirage hebdomadaire : la rareté s'annonce avant la carte.
+  useEffect(() => {
+    if (open) return playSound("reveal", { rarity: revealedRarity });
+  }, [open, revealedRarity]);
 
   return (
     <>
